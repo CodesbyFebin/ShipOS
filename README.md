@@ -1,28 +1,28 @@
-# ShipOS v2 — The Universal Submission Engine
+# ShipOS — The Universal Submission Engine
 
 Audit a GitHub repository, build a launch kit from evidence, and plan a demo you can record.
 
 ![ShipOS terminal walkthrough showing a local audit, a version bump, and the Workbench utility count](docs/media/workbench-demo.gif)
 
-[Open Workbench](https://codesbyfebin.github.io/Ship-Repo-OS/) · [Quick start](#quick-start) · [100+ features](docs/feature-index.md) · [50+ README widgets](docs/readme-widgets.md) · [Three-minute recording guide](docs/demo-recording.md) · [Static banner](docs/media/shipos-readme-banner.png) · [Branding kit](assets/branding/dimension-specs.md)
+[Download](https://github.com/CodesbyFebin/ShipOS/releases/latest) · [Live Workbench](https://codesbyfebin.github.io/Ship-Repo-OS/) · [Quick start](#quick-start) · [100+ features](docs/feature-index.md) · [50+ README widgets](docs/readme-widgets.md) · [Three-minute recording guide](docs/demo-recording.md) · [Static banner](docs/media/shipos-readme-banner.png) · [Branding kit](assets/branding/dimension-specs.md)
 
-[![CI](https://github.com/CodesbyFebin/Ship-Repo-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/CodesbyFebin/Ship-Repo-OS/actions/workflows/ci.yml)
-[![Stars](https://img.shields.io/github/stars/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/stargazers)
-[![Forks](https://img.shields.io/github/forks/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/forks)
-[![License](https://img.shields.io/github/license/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/blob/main/LICENSE)
-[![Release](https://img.shields.io/github/v/release/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/releases)
-[![Tag](https://img.shields.io/github/v/tag/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/tags)
-[![Repo size](https://img.shields.io/github/repo-size/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS)
-[![Top language](https://img.shields.io/github/languages/top/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS)
-[![Contributors](https://img.shields.io/github/contributors/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/graphs/contributors)
-[![Issues](https://img.shields.io/github/issues/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/issues)
-[![Pull requests](https://img.shields.io/github/issues-pr/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/pulls)
-[![Last commit](https://img.shields.io/github/last-commit/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/commits/main/)
-[![Watchers](https://img.shields.io/github/watchers/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/watchers)
-[![Languages](https://img.shields.io/github/languages/count/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS)
-[![Built with TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white&style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/blob/main/tsconfig.json)
+[![CI](https://github.com/CodesbyFebin/ShipOS/actions/workflows/ci.yml/badge.svg)](https://github.com/CodesbyFebin/ShipOS/actions/workflows/ci.yml)
+[![Stars](https://img.shields.io/github/stars/CodesbyFebin/ShipOS?style=flat-square)](https://github.com/CodesbyFebin/ShipOS/stargazers)
+[![Forks](https://img.shields.io/github/forks/CodesbyFebin/ShipOS?style=flat-square)](https://github.com/CodesbyFebin/ShipOS/forks)
+[![License](https://img.shields.io/github/license/CodesbyFebin/ShipOS?style=flat-square)](https://github.com/CodesbyFebin/ShipOS/blob/main/LICENSE)
+[![Release](https://img.shields.io/github/v/release/CodesbyFebin/ShipOS?style=flat-square)](https://github.com/CodesbyFebin/ShipOS/releases)
+[![Tag](https://img.shields.io/github/v/tag/CodesbyFebin/ShipOS?style=flat-square)](https://github.com/CodesbyFebin/ShipOS/tags)
+[![Repo size](https://img.shields.io/github/repo-size/CodesbyFebin/ShipOS?style=flat-square)](https://github.com/CodesbyFebin/ShipOS)
+[![Top language](https://img.shields.io/github/languages/top/CodesbyFebin/ShipOS?style=flat-square)](https://github.com/CodesbyFebin/ShipOS)
+[![Contributors](https://img.shields.io/github/contributors/CodesbyFebin/ShipOS?style=flat-square)](https://github.com/CodesbyFebin/ShipOS/graphs/contributors)
+[![Issues](https://img.shields.io/github/issues/CodesbyFebin/ShipOS?style=flat-square)](https://github.com/CodesbyFebin/ShipOS/issues)
+[![Pull requests](https://img.shields.io/github/issues-pr/CodesbyFebin/ShipOS?style=flat-square)](https://github.com/CodesbyFebin/ShipOS/pulls)
+[![Last commit](https://img.shields.io/github/last-commit/CodesbyFebin/ShipOS?style=flat-square)](https://github.com/CodesbyFebin/ShipOS/commits/main/)
+[![Watchers](https://img.shields.io/github/watchers/CodesbyFebin/ShipOS?style=flat-square)](https://github.com/CodesbyFebin/ShipOS/watchers)
+[![Languages](https://img.shields.io/github/languages/count/CodesbyFebin/ShipOS?style=flat-square)](https://github.com/CodesbyFebin/ShipOS)
+[![Built with TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white&style=flat-square)](https://github.com/CodesbyFebin/ShipOS/blob/main/tsconfig.json)
 
-## ShipOS v2 workspace
+## ShipOS workspace
 
 The Ardia Nova–inspired workspace groups repository, production, and discovery workflows in a sidebar. Paste a GitHub URL into the address bar to open Launch Kit with the repository filled in. Use Ctrl+K or Command+K to find a workflow, and open the inspector for the active workflow and package status.
 
@@ -82,8 +82,8 @@ Open [`/repo-kit`](http://localhost:3000/repo-kit) on the running app and paste 
 Use Git, Node.js 24, and Bun 1.3.4, matching [CI](.github/workflows/ci.yml). The CLI media commands also require FFmpeg with librsvg and libx264.
 
 ```bash
-git clone https://github.com/CodesbyFebin/Ship-Repo-OS.git
-cd Ship-Repo-OS
+git clone https://github.com/CodesbyFebin/ShipOS.git
+cd ShipOS
 
 bun install --frozen-lockfile
 cp .env.example .env
@@ -99,7 +99,7 @@ Open <http://localhost:3000> and select **GitHub Workbench**. To use it from the
 ```bash
 # Audit a local checkout, then generate a launch pack for review.
 node scripts/workbench.mjs audit .
-node scripts/workbench.mjs pack --repo CodesbyFebin/Ship-Repo-OS --against . --out ./local-launch-pack
+node scripts/workbench.mjs pack --repo CodesbyFebin/ShipOS --against . --out ./local-launch-pack
 
 # Try one of the 30 utilities.
 node scripts/workbench.mjs tool semver-bump --input "1.1.0 minor"
@@ -251,7 +251,7 @@ bun run typecheck
 bun run audit
 ```
 
-The [Repository checks workflow](.github/workflows/ci.yml) runs on pushes and pull requests and supports manual runs. It installs locked dependencies, generates the Prisma client, tests and lints Workbench, checks types, and builds the standalone app on Node.js 22 and 24. A container smoke test exercises a fresh SQLite volume. The dependency audit is a separate command and can report advisories even when the build passes. See [current runs](https://github.com/CodesbyFebin/Ship-Repo-OS/actions/workflows/ci.yml) and the [release review](docs/release-review.md) for the original verification and lint scope.
+The [Repository checks workflow](.github/workflows/ci.yml) runs on pushes and pull requests and supports manual runs. It installs locked dependencies, generates the Prisma client, tests and lints Workbench, checks types, and builds the standalone app on Node.js 22 and 24. A container smoke test exercises a fresh SQLite volume. The dependency audit is a separate command and can report advisories even when the build passes. See [current runs](https://github.com/CodesbyFebin/ShipOS/actions/workflows/ci.yml) and the [release review](docs/release-review.md) for the original verification and lint scope.
 
 ## Deployment
 
@@ -282,7 +282,7 @@ This table is also the citable facts index for the project. Sources point to the
 | Demo Maker prepares voiceover scripts and film scenes. | [Demo engine](src/lib/shipos/demo-engine.ts) · [Demo runner](src/lib/shipos/demo-runner.ts) |
 | The optimization pack provides SEO, AEO, and GEO guidance. | [Optimizer](src/lib/shipos/optimizer.ts) · [Catalog](src/lib/shipos/optimize-catalog.ts) |
 | The repository has CI, automated tests, and an MIT license. | [Workflow](.github/workflows/ci.yml) · [Tests](tests/) · [License](LICENSE) |
-| The repository is public and has a traceable development history. | [Repository](https://github.com/CodesbyFebin/Ship-Repo-OS) · [Snapshot commit](https://github.com/CodesbyFebin/Ship-Repo-OS/commit/724a8c752d1555a4cdca7be2f0f75cc9b061a6d9) |
+| The repository is public and has a traceable development history. | [Repository](https://github.com/CodesbyFebin/ShipOS) · [Snapshot commit](https://github.com/CodesbyFebin/ShipOS/commit/724a8c752d1555a4cdca7be2f0f75cc9b061a6d9) |
 
 <details>
 <summary>Audit trail and claim limits</summary>
@@ -293,7 +293,7 @@ The attached snapshot described its own generated claims as verified. This merge
 
 ## Roadmap
 
-See the [Competitor Radar](src/lib/shipos/competitors.ts) for product opportunities and the [release review](docs/release-review.md) for the remaining verification and deployment work identified in ShipOS 1.1. Track proposed milestones in [GitHub Issues](https://github.com/CodesbyFebin/Ship-Repo-OS/issues).
+See the [Competitor Radar](src/lib/shipos/competitors.ts) for product opportunities and the [release review](docs/release-review.md) for the remaining verification and deployment work identified in ShipOS 1.1. Track proposed milestones in [GitHub Issues](https://github.com/CodesbyFebin/ShipOS/issues).
 
 ## FAQ
 
@@ -320,25 +320,25 @@ Use the Proof Ledger for code and capability claims, the badges and GitHub Actio
 
 ## Support and community
 
-See [SUPPORT.md](SUPPORT.md) for help. [Open an issue](https://github.com/CodesbyFebin/Ship-Repo-OS/issues/new) with reproduction steps and versions for a bug, or explain the problem and desired outcome for a feature request. Use the private reporting route described in [SECURITY.md](SECURITY.md) for vulnerabilities.
+See [SUPPORT.md](SUPPORT.md) for help. [Open an issue](https://github.com/CodesbyFebin/ShipOS/issues/new) with reproduction steps and versions for a bug, or explain the problem and desired outcome for a feature request. Use the private reporting route described in [SECURITY.md](SECURITY.md) for vulnerabilities.
 
 ## Contributing
 
-Fork the repository, create a branch such as `feat/your-feature`, and run the relevant checks. Use descriptive commit subjects such as `feat:`, `fix:`, or `docs:`, and include verification results when you [open a pull request](https://github.com/CodesbyFebin/Ship-Repo-OS/compare). See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+Fork the repository, create a branch such as `feat/your-feature`, and run the relevant checks. Use descriptive commit subjects such as `feat:`, `fix:`, or `docs:`, and include verification results when you [open a pull request](https://github.com/CodesbyFebin/ShipOS/compare). See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md) for release notes and the [GitHub commit history](https://github.com/CodesbyFebin/Ship-Repo-OS/commits/main/) for changes after the latest changelog entry.
+See [CHANGELOG.md](CHANGELOG.md) for release notes and the [GitHub commit history](https://github.com/CodesbyFebin/ShipOS/commits/main/) for changes after the latest changelog entry.
 
 ## Acknowledgments
 
-Thanks to the [project contributors](https://github.com/CodesbyFebin/Ship-Repo-OS/graphs/contributors) and Dependabot for the dependency updates recorded in the project history.
+Thanks to the [project contributors](https://github.com/CodesbyFebin/ShipOS/graphs/contributors) and Dependabot for the dependency updates recorded in the project history.
 
 ## Star history
 
-[![Star history chart](https://api.star-history.com/svg?repos=CodesbyFebin/Ship-Repo-OS&type=Date)](https://github.com/CodesbyFebin/Ship-Repo-OS/stargazers)
+[![Star history chart](https://api.star-history.com/svg?repos=CodesbyFebin/ShipOS&type=Date)](https://github.com/CodesbyFebin/ShipOS/stargazers)
 
-[Star the repository](https://github.com/CodesbyFebin/Ship-Repo-OS/stargazers) · [Fork](https://github.com/CodesbyFebin/Ship-Repo-OS/fork)
+[Star the repository](https://github.com/CodesbyFebin/ShipOS/stargazers) · [Fork](https://github.com/CodesbyFebin/ShipOS/fork)
 
 ## License
 
