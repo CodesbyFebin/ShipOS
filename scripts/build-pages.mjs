@@ -14,6 +14,8 @@ const built = await Bun.build({
 if (!built.success) throw new Error(built.logs.map((log) => log.message).join("\n"));
 await mkdir(join(output, "media"), { recursive: true });
 for (const file of ["index.html", "styles.css"]) await cp(join(root, "site-pages", file), join(output, file));
+// the download landing page, served at /download/
+await cp(join(root, "site-pages", "download"), join(output, "download"), { recursive: true });
 for (const file of ["shipos-readme-banner.png", "social-preview.png", "repo-teaser.mp4", "repo-teaser.vtt", "repo-preview.gif"]) {
   await cp(join(root, "docs/media", file), join(output, "media", file));
 }
