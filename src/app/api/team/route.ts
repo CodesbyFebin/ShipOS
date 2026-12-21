@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/shipos/admin-guard";
 
 export const runtime = "nodejs";
 
@@ -22,6 +23,8 @@ export async function GET() {
 
 /** POST /api/team — invite a member. body: { name, handle, role? } */
 export async function POST(req: Request) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
   let body: { name?: string; handle?: string; role?: string };
   try {
     body = await req.json();
@@ -48,6 +51,8 @@ export async function POST(req: Request) {
 
 /** PATCH /api/team — change role / accept invite. body: { id, role?, status? } */
 export async function PATCH(req: Request) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
   let body: { id?: string; role?: string; status?: string };
   try {
     body = await req.json();
@@ -68,6 +73,8 @@ export async function PATCH(req: Request) {
 
 /** DELETE /api/team?id=... */
 export async function DELETE(req: Request) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return NextResponse.json({ ok: false, error: "id required" }, { status: 400 });
   try {

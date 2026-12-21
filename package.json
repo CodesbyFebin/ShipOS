@@ -7,12 +7,12 @@
   "author": "CodesbyFebin",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/CodesbyFebin/Ship-Repo-OS.git"
+    "url": "git+https://github.com/CodesbyFebin/ShipOS.git"
   },
   "bugs": {
-    "url": "https://github.com/CodesbyFebin/Ship-Repo-OS/issues"
+    "url": "https://github.com/CodesbyFebin/ShipOS/issues"
   },
-  "homepage": "https://github.com/CodesbyFebin/Ship-Repo-OS#readme",
+  "homepage": "https://github.com/CodesbyFebin/ShipOS#readme",
   "keywords": [
     "github",
     "repository-audit",

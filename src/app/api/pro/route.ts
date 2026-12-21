@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/shipos/admin-guard";
 
 export const runtime = "nodejs";
 
@@ -37,6 +38,9 @@ export async function GET() {
  *     | { action: "restore" }      → re-activate the last paid plan
  */
 export async function POST(req: Request) {
+  // Demo billing: a licence must never be activatable without a verified payment.
+  const denied = requireAdmin(req);
+  if (denied) return denied;
   let body: { action?: string; plan?: string };
   try {
     body = await req.json();
