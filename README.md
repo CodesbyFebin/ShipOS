@@ -188,6 +188,13 @@ without it.
 Path A uses `MediaRecorder` on a canvas. Firefox needs `media.recorder` enabled
 and a tab in the foreground; use Path B (Render Cloud) or Chromium for 4K.
 
+**CI fails before the first step with `fatal: mismatched algorithms: client sha1; server sha256`.**
+This repository was created with Git's SHA-256 object format. GitHub's hosted runners
+still ship a SHA-1 `git`, so `actions/checkout` cannot clone the repo and every
+workflow dies in checkout — no change inside a workflow can fix it. The remedy is a
+SHA-1 repository: push this tree to a fresh repo (`gh repo create <name> --public
+--source=. --push`) and the same workflows go green with no edits.
+
 **Where do I report a security issue?**
 Privately — see [SECURITY.md](SECURITY.md). Please do not open a public issue.
 
