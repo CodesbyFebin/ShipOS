@@ -1,0 +1,63 @@
+name: Bug report
+description: Report something that is broken or incorrect
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please do not paste secrets or `.env` contents.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, and what did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to '...'
+        2. Click / call '...'
+        3. See error
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Which mode is affected?
+      options:
+        - Full Package
+        - Full Repo Auditor
+        - Optimization Engine
+        - Demo Maker
+        - README Upgrader
+        - Video Studio
+        - Render Cloud
+        - Competitor Radar
+        - PRO / API
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      description: Output of `git rev-parse --short HEAD`, or the release tag
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "bun 1.2.x · Node 20.11 · Debian 12 · Chrome 131"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: Server log, browser console, or the failing API response.
+      render: shell

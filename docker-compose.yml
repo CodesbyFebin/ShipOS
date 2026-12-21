@@ -1,0 +1,18 @@
+# One-command local stack: ShipOS on http://localhost:3000 with a persistent
+# SQLite volume. ShipOS needs no external database.
+services:
+  app:
+    build: .
+    image: shipos:local
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: "file:/data/shipos.db"
+      # OPENAI_API_KEY: ""   # optional — every engine has a deterministic fallback
+    volumes:
+      - shipos-data:/data
+    restart: unless-stopped
+
+volumes:
+  shipos-data:

@@ -1,0 +1,38 @@
+# Release — cuts a GitHub Release with generated notes on every version tag.
+# Usage: git tag v1.2.3 && git push origin v1.2.3
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.x
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Verify the tag builds
+        run: mkdir -p db && bun run build
+        env:
+          DATABASE_URL: "file:./db/release.db"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          draft: false
