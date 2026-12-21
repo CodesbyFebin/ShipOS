@@ -73,8 +73,9 @@ async function postProAction(action: string, plan?: CheckoutPlan): Promise<ProAp
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, plan }),
   });
-  const body = (await res.json()) as ProApiState & { ok?: boolean; error?: string };
+  const body = (await res.json()) as ProApiState & { ok?: boolean; error?: string; checkoutUrl?: string };
   if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+  if (body.checkoutUrl) { window.location.assign(body.checkoutUrl); return null; }
   return body;
 }
 
@@ -110,7 +111,9 @@ export function ManageSubscription({ onChanged }: { onChanged?: () => void }) {
     setBusy(plan);
     try {
       const state = await postProAction("checkout", plan);
+      if (!state) return; // hosted checkout redirect, not a paid licence
       sync(state);
+      if (!state.active) throw new Error("Payment has not been verified.");
       fireConfetti();
       toast({
         title: state?.tier === "TEAM" ? "Welcome to PRO TEAM" : "Welcome to PRO",
@@ -129,6 +132,7 @@ export function ManageSubscription({ onChanged }: { onChanged?: () => void }) {
     setBusy("cancel");
     try {
       const state = await postProAction("cancel");
+      if (!state) return;
       sync(state);
       setConfirmCancel(false);
       toast({ title: "Subscription cancelled", description: "You are back on the FREE tier.", tone: "success" });
@@ -272,7 +276,9 @@ export function PricingModal({
     setBusyPlan(plan);
     try {
       const state = await postProAction("checkout", plan);
+      if (!state) return; // hosted checkout redirect, not a paid licence
       sync(state);
+      if (!state.active) throw new Error("Payment has not been verified.");
       fireConfetti();
       toast({
         title: state?.tier === "TEAM" ? "Welcome to PRO TEAM" : "Welcome to PRO",
@@ -290,6 +296,7 @@ export function PricingModal({
     setRestoring(true);
     try {
       const state = await postProAction("restore");
+      if (!state || !state.active) throw new Error("No verified active purchase.");
       sync(state);
       toast({ title: "Purchase restored", description: `Tier ${state?.tier ?? "PRO"} is active again.`, tone: "success" });
     } catch (err) {
@@ -493,7 +500,7 @@ export function PricingModal({
                 )}
                 <span className="inline-flex items-center gap-1 font-mono text-label-sm text-on-surface-variant/70">
                   <Icon icon={Sparkles} size="sm" className="h-3 w-3 text-premium" />
-                  demo checkout — no card required
+                  Hosted Stripe checkout when configured; local demo only otherwise
                 </span>
               </div>
             </div>

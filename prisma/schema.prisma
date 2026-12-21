@@ -9,6 +9,11 @@ datasource db {
 }
 
 model ShipProject {
+  attempts Int @default(0)
+  leaseId String?
+  leaseUntil DateTime?
+  nextAttemptAt DateTime?
+  tenantId String @default("main")
   id            String   @id @default(cuid())
   repoUrl       String
   owner         String
@@ -31,9 +36,15 @@ model ShipProject {
   updatedAt     DateTime @updatedAt
 
   @@index([createdAt])
+  @@index([tenantId])
 }
 
 model UpgradeJob {
+  attempts Int @default(0)
+  leaseId String?
+  leaseUntil DateTime?
+  nextAttemptAt DateTime?
+  tenantId String @default("main")
   id              String   @id @default(cuid())
   repoUrl         String
   owner           String
@@ -58,9 +69,15 @@ model UpgradeJob {
   updatedAt       DateTime @updatedAt
 
   @@index([createdAt])
+  @@index([tenantId])
 }
 
 model AuditJob {
+  attempts Int @default(0)
+  leaseId String?
+  leaseUntil DateTime?
+  nextAttemptAt DateTime?
+  tenantId String @default("main")
   id           String   @id @default(cuid())
   repoUrl      String
   owner        String
@@ -83,12 +100,18 @@ model AuditJob {
   updatedAt    DateTime @updatedAt
 
   @@index([createdAt])
+  @@index([tenantId])
 }
 
 // ── PRO system ──────────────────────────────────────────────────────────────
 
 /// Single-row global PRO license state (demo checkout — no auth in this build).
 model ProState {
+  stripeEventAt Int @default(0)
+  stripeCustomerId String?
+  stripeSubscriptionId String?
+  stripePaymentId String?
+  verifiedPayment Boolean @default(false)
   id          String    @id @default("main")
   // FREE | PRO | TEAM
   tier        String    @default("FREE")
@@ -101,6 +124,7 @@ model ProState {
 
 /// Scheduled auto-audits (PRO feature): repo + cadence, toggled on/off.
 model ScheduledAudit {
+  tenantId String @default("main")
   id         String    @id @default(cuid())
   repoUrl    String
   owner      String
@@ -113,12 +137,14 @@ model ScheduledAudit {
   createdAt  DateTime  @default(now())
 
   @@index([enabled])
+  @@index([tenantId])
 }
 
 /// Public API keys (PRO TEAM feature) for /api/v1/audit.
 /// `key` stores the SHA-256 hex digest of the secret. Prefix and last 4 are
 /// display-only; the full secret is returned once, at creation.
 model ApiKey {
+  tenantId String @default("main")
   id         String   @id @default(cuid())
   key        String   @unique
   keyPrefix  String   @default("")
@@ -127,10 +153,12 @@ model ApiKey {
   usageCount Int      @default(0)
   lastUsedAt DateTime?
   createdAt  DateTime @default(now())
+  @@index([tenantId])
 }
 
 /// Team members (PRO TEAM feature) with roles.
 model TeamMember {
+  tenantId String @default("main")
   id        String   @id @default(cuid())
   name      String
   handle    String
@@ -139,6 +167,7 @@ model TeamMember {
   // active | invited
   status    String   @default("invited")
   createdAt DateTime @default(now())
+  @@index([tenantId])
 }
 
 // ── Story Engine v4.0 — Render Cloud (Path B: ZeroGPU 4K worker) ────────────
@@ -148,6 +177,7 @@ model TeamMember {
 /// quota-metered pipeline: GPU bursts (TTS · banner · captions) + CPU render
 /// (Remotion/ffmpeg, unlimited & free).
 model RenderJob {
+  tenantId String @default("main")
   id          String    @id @default(cuid())
   auditJobId  String?
   repoUrl     String
@@ -177,6 +207,7 @@ model RenderJob {
 
   @@index([createdAt])
   @@index([status])
+  @@index([tenantId])
 }
 
 /// Daily ZeroGPU budget ledger — 300 free GPU-seconds per UTC day.
@@ -192,6 +223,11 @@ model GpuQuota {
 /// optimization pack (description · topics · agents.txt · llms.txt · FAQ ·
 /// JSON-LD · robots AI rules · launch copy) and re-scores to 100/100.
 model OptimizeJob {
+  attempts Int @default(0)
+  leaseId String?
+  leaseUntil DateTime?
+  nextAttemptAt DateTime?
+  tenantId String @default("main")
   id            String   @id @default(cuid())
   repoUrl       String
   owner         String
@@ -211,6 +247,7 @@ model OptimizeJob {
   updatedAt     DateTime @updatedAt
 
   @@index([createdAt])
+  @@index([tenantId])
 }
 
 // ── Demo Maker — repo URL → 5-minute demo film (the /brag answer, long-form) ─
@@ -221,6 +258,11 @@ model OptimizeJob {
 /// handoff. Same VideoScript contract as the Story Engine, so the player,
 /// SchemaEditor and WebM recorder all apply.
 model DemoJob {
+  attempts Int @default(0)
+  leaseId String?
+  leaseUntil DateTime?
+  nextAttemptAt DateTime?
+  tenantId String @default("main")
   id            String   @id @default(cuid())
   repoUrl       String
   owner         String
@@ -245,14 +287,37 @@ model DemoJob {
   updatedAt     DateTime @updatedAt
 
   @@index([createdAt])
+  @@index([tenantId])
 }
 
 /// "Was this fix helpful?" feedback per fix id.
 model Feedback {
+  tenantId String @default("main")
   id        String   @id @default(cuid())
   fixId     String
   helpful   Boolean
   createdAt DateTime @default(now())
 
   @@index([fixId])
+  @@index([tenantId])
+}
+
+// Persistent abuse counters; never exposed through routes.
+model RateBucket {
+  id String @id
+  count Int @default(0)
+  expiresAt DateTime
+}
+
+model BillingEvent {
+  id String @id
+  createdAt DateTime @default(now())
+}
+
+model BillingCheckout {
+  id String @id // tenant identity
+  attemptId String @unique
+  plan String
+  sessionId String? @unique
+  createdAt DateTime @default(now())
 }

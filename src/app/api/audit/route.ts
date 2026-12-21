@@ -1,13 +1,13 @@
+import { secure } from "@/lib/shipos/workspace";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { normalizeRepoUrl } from "@/lib/shipos/ingest";
-import { runAuditJob } from "@/lib/shipos/repo-auditor";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
 /** POST /api/audit — start a full repo audit job. body: { repoUrl, strictness? } */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let body: { repoUrl?: string; strictness?: string };
   try {
     body = await req.json();
@@ -43,14 +43,13 @@ export async function POST(req: Request) {
     },
   });
 
-  // Fire-and-forget: the pipeline persists progress to DB; the client polls.
-  void runAuditJob(job.id, normalized.url, strictness);
+  // The durable worker claims this persisted job.
 
   return NextResponse.json({ ok: true, id: job.id });
 }
 
 /** GET /api/audit — recent audit jobs (for the history rail). */
-export async function GET() {
+async function handleGET() {
   const jobs = await db.auditJob.findMany({
     orderBy: { createdAt: "desc" },
     take: 15,
@@ -69,3 +68,7 @@ export async function GET() {
   });
   return NextResponse.json(jobs);
 }
+
+export const POST = secure(handlePOST, { job: true });
+
+export const GET = secure(handleGET, {});

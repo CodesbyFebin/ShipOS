@@ -4,7 +4,7 @@ Audit a GitHub repository, build a launch kit from evidence, and plan a demo you
 
 ![ShipOS terminal walkthrough showing a local audit, a version bump, and the Workbench utility count](docs/media/workbench-demo.gif)
 
-[Download](https://github.com/CodesbyFebin/ShipOS/releases/latest) · [Live Workbench](https://codesbyfebin.github.io/Ship-Repo-OS/) · [Quick start](#quick-start) · [100+ features](docs/feature-index.md) · [50+ README widgets](docs/readme-widgets.md) · [Three-minute recording guide](docs/demo-recording.md) · [Static banner](docs/media/shipos-readme-banner.png) · [Branding kit](assets/branding/dimension-specs.md)
+[Download](https://github.com/CodesbyFebin/ShipOS/releases/latest) · [Live Workbench](https://codesbyfebin.github.io/ShipOS/) · [Quick start](#quick-start) · [100+ features](docs/feature-index.md) · [50+ README widgets](docs/readme-widgets.md) · [Three-minute recording guide](docs/demo-recording.md) · [Static banner](docs/media/shipos-readme-banner.png) · [Branding kit](assets/branding/dimension-specs.md)
 
 [![CI](https://github.com/CodesbyFebin/ShipOS/actions/workflows/ci.yml/badge.svg)](https://github.com/CodesbyFebin/ShipOS/actions/workflows/ci.yml)
 [![Stars](https://img.shields.io/github/stars/CodesbyFebin/ShipOS?style=flat-square)](https://github.com/CodesbyFebin/ShipOS/stargazers)
@@ -77,7 +77,7 @@ Open [`/repo-kit`](http://localhost:3000/repo-kit) on the running app and paste 
 
 ## Quick start
 
-[Open the hosted Workbench](https://codesbyfebin.github.io/Ship-Repo-OS/) for browser audits, launch kits, utilities, and media. The local setup below runs the full Next.js app and its server-backed modes.
+[Open the hosted Workbench](https://codesbyfebin.github.io/ShipOS/) for browser audits, launch kits, utilities, and media. The local setup below runs the full Next.js app and its server-backed modes.
 
 Use Git, Node.js 24, and Bun 1.3.4, matching [CI](.github/workflows/ci.yml). The CLI media commands also require FFmpeg with librsvg and libx264.
 
@@ -113,9 +113,11 @@ See the [Workbench guide](docs/workbench.md) for evidence inputs, score calculat
 | Variable | Use | Required |
 | --- | --- | --- |
 | `DATABASE_URL` | Prisma SQLite database. The sample value is `file:./db/custom.db`. Use an absolute SQLite path for standalone deployment. | For the server |
-| `GITHUB_TOKEN` | Optional token used by the [GitHub scraper](src/lib/shipos/scrape.ts) for authenticated API requests. Keep it server-side. | No |
-| `OPENAI_API_KEY` | Listed as an optional example in `.env.example`. The current [LLM bridge](src/lib/shipos/llm.ts) initializes the ZAI SDK. | No |
-| `SHIPOS_ADMIN_TOKEN` | Protects `/api/apikeys`. Requests must send the token as `x-shipos-admin-token` or `Authorization: Bearer <token>`. If unset, those routes return 503. | To manage API keys |
+| `GITHUB_TOKEN` | Optional public-repository enhancement in explicit local demo only. Hosted ingestion does not use a shared privileged token. | No |
+| `SHIPOS_LOCAL_DEMO` | Set to `1` only for a loopback-only local installation. Never expose this mode publicly. | Local demo |
+| `SHIPOS_WORKSPACES`, `SHIPOS_PUBLIC_ORIGIN` | Operator-managed authenticated workspace configuration and HTTPS origin. | Hosted server |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_LIFETIME`, `STRIPE_PRICE_TEAM` | Actual Stripe Checkout, webhook and plan configuration. Billing is disabled unless configured. | Paid hosted plans |
+| `SHIPOS_EVIDENCE_ORIGINS` | Exact HTTPS allowlist for server-side live evidence fetches (GitHub is approved by default). | Optional |
 | `SHIPOS_EVIDENCE_HMAC_KEY` | Optional HMAC key used to sign evidence receipts. Receipts still include a content hash when this is unset. | No |
 
 ### Troubleshooting
@@ -230,17 +232,16 @@ Evaluate a local checkout with `node scripts/evidence.mjs suite --root .`. Gate 
 
 Job creation returns `{ ok, id }`. Poll `GET /api/projects/:id` for a full package. For the other examples, poll `GET /api/audit/:id`, `GET /api/demo/:id`, or `GET /api/optimize/:id` and read `status` and `stage`. Download a finished full package at `GET /api/projects/:id/export`.
 
-`/api/v1/audit` accepts `x-api-key: skos_...`. Managing those keys requires `SHIPOS_ADMIN_TOKEN`:
+Hosted API calls use HTTP Basic over HTTPS; the operator provisions the account and secure random credential. In the explicit loopback-only demo, the same endpoints can be used locally without credentials. `/api/v1/audit` accepts `x-api-key: skos_...`; hosted key administration requires OWNER/ADMIN, and creation/use requires verified TEAM.
 
 ```bash
-# List masked keys
-curl http://localhost:3000/api/apikeys -H "x-shipos-admin-token: $SHIPOS_ADMIN_TOKEN"
-
-# Create a key (the full secret is returned only in this response)
-curl -X POST http://localhost:3000/api/apikeys   -H "x-shipos-admin-token: $SHIPOS_ADMIN_TOKEN"   -H "content-type: application/json"   -d '{"label":"ci-bot"}'
+# In your authenticated hosted deployment (curl prompts for the credential):
+curl --user owner https://shipos.example.com/api/apikeys
+curl --user owner -X POST https://shipos.example.com/api/apikeys \
+  -H 'content-type: application/json' -d '{"label":"ci-bot"}'
 ```
 
-After pulling this schema change, run `bun run db:push`. If a previous database still has plaintext keys, run `node scripts/migrate-apikeys.mjs` (or let `/api/v1/audit` hash a legacy key on first successful use).
+Back up the database before upgrading. The packaged/container startup migrates older SQLite files additively; `bun run db:push` is available for local development. Old shared records and keys stay in the local-only namespace. See [the deployment and remediation guide](docs/SHIPOS-2-REMEDIATION.md).
 
 ## Testing and continuous integration
 
@@ -248,6 +249,8 @@ After pulling this schema change, run `bun run db:push`. If a previous database 
 bun run test:coverage
 bun run lint:workbench
 bun run typecheck
+bun run build
+bun run test:integration
 bun run audit
 ```
 
@@ -263,7 +266,7 @@ To publish a GitHub release, dispatch the [release workflow](.github/workflows/r
 
 ## Security
 
-Run the server as a trusted single-instance demo. The shared job, project, and demo license APIs require an authentication and authorization layer for public multi-tenant use. `/api/apikeys` is an exception: it requires `SHIPOS_ADMIN_TOKEN` and never lists full key material. Keep live credentials out of source control and report vulnerabilities privately using the [security policy](SECURITY.md).
+The hosted server fails closed until operator-provisioned workspace accounts are configured. Local demo mode is explicitly loopback-only; production billing requires verified Stripe events and provider state. Simulated Render Cloud is local-demo-only, while real browser recording remains available. See [SECURITY.md](SECURITY.md) and [the deployment guide](docs/SHIPOS-2-REMEDIATION.md). Do not expose the demo or treat this single-node SQLite deployment as a certified SaaS platform.
 
 ## Repository audit
 

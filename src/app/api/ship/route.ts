@@ -1,13 +1,13 @@
+import { secure } from "@/lib/shipos/workspace";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { normalizeRepoUrl } from "@/lib/shipos/ingest";
 import { PRESETS, DEFAULT_PRESET } from "@/lib/shipos/presets";
-import { runPipeline } from "@/lib/shipos/pipeline";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let body: { repoUrl?: string; preset?: string };
   try {
     body = await req.json();
@@ -43,8 +43,9 @@ export async function POST(req: Request) {
     },
   });
 
-  // Fire-and-forget: pipeline persists progress to DB; the client polls.
-  void runPipeline(project.id, normalized.url, preset);
+  // The durable worker claims this persisted job.
 
   return NextResponse.json({ ok: true, id: project.id });
 }
+
+export const POST = secure(handlePOST, { job: true });

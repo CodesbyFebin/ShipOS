@@ -7,7 +7,7 @@ export async function GET() {
     ok: true,
     app: "ShipOS — The Universal Submission Engine",
     tagline: "One URL. Every Artifact. Zero Lies.",
-    version: "1.0.0",
+    version: "2.0.0",
     engines: {
       ship: "POST /api/ship — full package (README · demo · deck · report · ledger)",
       audit: "POST /api/audit — full repo audit, 50 checks · 0–100 · graded S–F",
@@ -15,7 +15,7 @@ export async function GET() {
       optimize: "POST /api/optimize — SEO · AEO · GEO → 100/100 · 54-point pack",
       demo: "POST /api/demo — repo URL → 5-minute demo film schema",
       upgrade: "POST /api/upgrade — README → 100/100",
-      render: "POST /api/render — Path B 4K render on free GPU quota",
+      render: "POST /api/render — local demonstration only; real browser recorder available",
       publicApi: "POST /api/v1/audit — key-gated public audit (PRO TEAM)",
     },
     time: new Date().toISOString(),

@@ -1,10 +1,11 @@
+import { secure } from "@/lib/shipos/workspace";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { Artifacts, ClaimLedger, ProjectResponse, RepoData, Scores, ShipResult } from "@/lib/shipos/types";
 
 export const runtime = "nodejs";
 
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handleGET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const project = await db.shipProject.findUnique({ where: { id } });
   if (!project) {
@@ -49,7 +50,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   return NextResponse.json(response);
 }
 
-export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handleDELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
     await db.shipProject.delete({ where: { id } });
@@ -58,3 +59,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ ok: false, error: "Project not found" }, { status: 404 });
   }
 }
+
+export const GET = secure(handleGET, {});
+
+export const DELETE = secure(handleDELETE, {});

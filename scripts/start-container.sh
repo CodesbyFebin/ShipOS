@@ -9,4 +9,5 @@ if [ "$(id -u)" = 0 ]; then
 fi
 
 node /app/scripts/init-sqlite.mjs
+node /app/scripts/migrate-v2.mjs "${DATABASE_URL#file:}"
 exec node /app/server.js

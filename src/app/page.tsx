@@ -58,6 +58,20 @@ export default function Home() {
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hydrated = useProHydrated();
   const tier = useProStore((s) => s.tier);
+  useEffect(() => {
+    let stopped = false;
+    const refresh = async () => {
+      try {
+        const response = await fetch("/api/pro", { cache: "no-store" });
+        if (!response.ok) throw new Error("Licence unavailable");
+        const state = await response.json();
+        if (!stopped) useProStore.getState().setTier(state.active ? state.tier : "FREE", state.active ? state.plan : "");
+      } catch { if (!stopped) useProStore.getState().setTier("FREE", ""); }
+    };
+    void refresh();
+    const timer = setInterval(() => void refresh(), 60_000);
+    return () => { stopped = true; clearInterval(timer); };
+  }, []);
 
   const refreshRecent = useCallback(async () => {
     try {

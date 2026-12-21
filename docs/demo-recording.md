@@ -2,7 +2,7 @@
 
 [ShipOS README](../README.md) · [Workbench commands](workbench.md) · [Recordly](https://github.com/webadderallorg/recordly)
 
-Start with the [hosted Workbench](https://codesbyfebin.github.io/Ship-Repo-OS/) or follow the README to run the full app. Use the local app for Demo Maker. Select the **180s** preset for a storyboard that ends at three minutes. The storyboard gives you edit points for capturing the live walkthrough in Recordly.
+Start with the [hosted Workbench](https://codesbyfebin.github.io/ShipOS/) or follow the README to run the full app. Use the local app for Demo Maker. Select the **180s** preset for a storyboard that ends at three minutes. The storyboard gives you edit points for capturing the live walkthrough in Recordly.
 
 ## Prepare the capture
 
@@ -26,7 +26,7 @@ Start with the [hosted Workbench](https://codesbyfebin.github.io/Ship-Repo-OS/) 
 Generate the pack used on camera from the checkout root.
 
 ```bash
-node scripts/workbench.mjs pack --repo CodesbyFebin/Ship-Repo-OS --against . --out ./local-demo-pack
+node scripts/workbench.mjs pack --repo CodesbyFebin/ShipOS --against . --out ./local-demo-pack
 ```
 
 ## Edit and export

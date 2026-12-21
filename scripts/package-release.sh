@@ -18,6 +18,7 @@ mkdir -p "$root/app"
 cp -aL .next/standalone/. "$root/app/"
 cp LICENSE "$root/"
 cp scripts/start-release.sh "$root/start.sh"
+cp scripts/migrate-v2.mjs "$root/migrate-v2.mjs"
 chmod 755 "$root/start.sh"
 
 # Populate a new, empty SQLite database using the exact release schema.

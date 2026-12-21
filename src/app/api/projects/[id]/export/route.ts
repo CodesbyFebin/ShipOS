@@ -1,3 +1,4 @@
+import { secure } from "@/lib/shipos/workspace";
 import { NextResponse } from "next/server";
 import JSZip from "jszip";
 import { db } from "@/lib/db";
@@ -6,7 +7,7 @@ import type { Artifacts, ClaimLedger, RepoData } from "@/lib/shipos/types";
 
 export const runtime = "nodejs";
 
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handleGET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const project = await db.shipProject.findUnique({ where: { id } });
   if (!project || !project.repoJson || !project.ledgerJson || !project.artifactsJson) {
@@ -54,3 +55,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     },
   });
 }
+
+export const GET = secure(handleGET, {});

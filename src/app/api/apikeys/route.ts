@@ -1,7 +1,9 @@
+import { currentWorkspace } from "@/lib/shipos/workspace-context";
+import { activeLicence } from "@/lib/shipos/stripe-signature.mjs";
+import { secure } from "@/lib/shipos/workspace";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
-  authorizeAdminFromRequest,
   migratedApiKeyFields,
   newApiKey,
   storedApiKeyFields,
@@ -11,13 +13,6 @@ import {
 
 export const runtime = "nodejs";
 
-async function requireAdmin(req: Request) {
-  const auth = authorizeAdminFromRequest(req);
-  if (!auth.ok) {
-    return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
-  }
-  return null;
-}
 
 async function maybeMigrate(record: { id: string; key: string; keyPrefix: string; keyLast4: string }) {
   const next = migratedApiKeyFields(record);
@@ -26,9 +21,7 @@ async function maybeMigrate(record: { id: string; key: string; keyPrefix: string
 }
 
 /** GET /api/apikeys — list keys with secret material masked. */
-export async function GET(req: Request) {
-  const denied = await requireAdmin(req);
-  if (denied) return denied;
+async function handleGET(req: Request) {
 
   const items = await db.apiKey.findMany({ orderBy: { createdAt: "desc" } });
   const published: ReturnType<typeof toPublicApiKey>[] = [];
@@ -40,9 +33,10 @@ export async function GET(req: Request) {
 }
 
 /** POST /api/apikeys — generate a key. body: { label }. Full secret is returned only here. */
-export async function POST(req: Request) {
-  const denied = await requireAdmin(req);
-  if (denied) return denied;
+async function handlePOST(req: Request) {
+  const scope = currentWorkspace();
+  const licence = await db.proState.findUnique({ where: { id: "main" } });
+  if (!scope.demo && (!activeLicence(licence) || licence?.tier !== "TEAM")) return NextResponse.json({ ok: false, error: "Verified TEAM licence required" }, { status: 403 });
 
   let body: { label?: string };
   try {
@@ -50,22 +44,18 @@ export async function POST(req: Request) {
   } catch {
     body = {};
   }
-  const count = await db.apiKey.count();
-  if (count >= 5) {
-    return NextResponse.json({ ok: false, error: "Key limit reached (5). Delete one first." }, { status: 409 });
-  }
   const label = (body.label ?? "").trim().slice(0, 40) || "default";
   const secret = newApiKey();
-  const item = await db.apiKey.create({
-    data: { ...storedApiKeyFields(secret), label },
+  const item = await db.$transaction(async tx => {
+    if (await tx.apiKey.count() >= 5) return null;
+    return tx.apiKey.create({ data: { ...storedApiKeyFields(secret), label } });
   });
+  if (!item) return NextResponse.json({ ok: false, error: "Key limit reached (5). Delete one first." }, { status: 409 });
   return NextResponse.json(toCreatedApiKey(item, secret));
 }
 
 /** DELETE /api/apikeys?id=... */
-export async function DELETE(req: Request) {
-  const denied = await requireAdmin(req);
-  if (denied) return denied;
+async function handleDELETE(req: Request) {
 
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return NextResponse.json({ ok: false, error: "id required" }, { status: 400 });
@@ -76,3 +66,9 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
   }
 }
+
+export const GET = secure(handleGET, { admin: true });
+
+export const POST = secure(handlePOST, { admin: true });
+
+export const DELETE = secure(handleDELETE, { admin: true });

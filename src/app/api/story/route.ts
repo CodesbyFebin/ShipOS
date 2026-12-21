@@ -1,3 +1,4 @@
+import { secure } from "@/lib/shipos/workspace";
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/story — Story Engine AI enhancement (backend-only, z-ai-web-dev-sdk).
 // Kinds:
@@ -39,7 +40,7 @@ Voice: inspiring, authoritative, fast-paced keynote tone. Concrete, never generi
 You speak about a repository based ONLY on the deterministic audit facts given to you. Never invent features, users, or numbers.
 Always answer with strict JSON only — no markdown fences, no commentary.`;
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let body: { jobId?: string; kind?: string };
   try {
     body = (await req.json()) as { jobId?: string; kind?: string };
@@ -144,3 +145,5 @@ JSON shape: {"lines": [[act1 line1, act1 line2, ...], [act2...], [act3...], [act
   };
   return NextResponse.json({ ok: true, script: merged, enhanced: true });
 }
+
+export const POST = secure(handlePOST, {});

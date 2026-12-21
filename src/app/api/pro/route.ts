@@ -1,6 +1,9 @@
+import { currentWorkspace } from "@/lib/shipos/workspace-context";
+import { activeLicence } from "@/lib/shipos/stripe-signature.mjs";
+import { checkout, portal, cancelPending, restoreVerified, stripeConfig } from "@/lib/shipos/stripe";
+import { secure } from "@/lib/shipos/workspace";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { requireAdmin } from "@/lib/shipos/admin-guard";
 
 export const runtime = "nodejs";
 
@@ -12,22 +15,20 @@ const PLANS: Record<string, { tier: "PRO" | "TEAM"; months: number | null }> = {
 };
 
 async function getState() {
-  let state = await db.proState.findUnique({ where: { id: "main" } });
-  if (!state) {
-    state = await db.proState.create({ data: { id: "main" } });
-  }
-  return state;
+  return db.proState.upsert({ where: { id: "main" }, create: { id: "main" }, update: {} });
 }
 
 /** GET /api/pro — current license state. */
-export async function GET() {
+async function handleGET() {
   const state = await getState();
+  const active = activeLicence(state, currentWorkspace().demo);
   return NextResponse.json({
-    tier: state.tier,
+    tier: active ? state.tier : "FREE",
+    mode: currentWorkspace().demo ? "demo" : stripeConfig() ? "stripe" : "disabled",
     plan: state.plan,
     activatedAt: state.activatedAt?.toISOString() ?? null,
     expiresAt: state.expiresAt?.toISOString() ?? null,
-    active: state.tier !== "FREE",
+    active,
   });
 }
 
@@ -37,10 +38,8 @@ export async function GET() {
  *     | { action: "cancel" }       → downgrade to FREE
  *     | { action: "restore" }      → re-activate the last paid plan
  */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   // Demo billing: a licence must never be activatable without a verified payment.
-  const denied = requireAdmin(req);
-  if (denied) return denied;
   let body: { action?: string; plan?: string };
   try {
     body = await req.json();
@@ -48,6 +47,27 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "Invalid JSON body" }, { status: 400 });
   }
 
+  const scope = currentWorkspace();
+  if (!scope.demo) {
+    if (!stripeConfig()) return NextResponse.json({ ok: false, error: "Verified Stripe billing is not configured." }, { status: 503 });
+    try {
+      if (body.action === "checkout" && ["monthly", "lifetime", "team"].includes(body.plan || "")) {
+        const checkoutUrl = await checkout(scope.tenant, body.plan as "monthly" | "lifetime" | "team");
+        return NextResponse.json({ ok: true, checkoutUrl });
+      }
+      if (body.action === "cancel") {
+        if (await cancelPending(scope.tenant)) return handleGET();
+        return NextResponse.json({ ok: true, checkoutUrl: await portal(scope.tenant) });
+      }
+      if (body.action === "restore") {
+        await restoreVerified(scope.tenant);
+        return handleGET();
+      }
+      return NextResponse.json({ ok: false, error: "Unknown billing action" }, { status: 400 });
+    } catch (error) {
+      return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : "Billing request failed" }, { status: 409 });
+    }
+  }
   const state = await getState();
 
   if (body.action === "checkout") {
@@ -115,3 +135,7 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ ok: false, error: "Unknown action. Use checkout | cancel | restore." }, { status: 400 });
 }
+
+export const GET = secure(handleGET, {});
+
+export const POST = secure(handlePOST, { admin: true });

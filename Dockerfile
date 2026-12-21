@@ -21,7 +21,7 @@ ENV NODE_ENV=production \
     DATABASE_URL=file:/data/shipos.db
 COPY --chown=node:node --from=build /app/.next/standalone/ ./
 COPY --chown=node:node --from=build /tmp/initial-schema.sql ./scripts/initial-schema.sql
-COPY --chown=node:node scripts/init-sqlite.mjs scripts/start-container.sh ./scripts/
+COPY --chown=node:node scripts/init-sqlite.mjs scripts/start-container.sh scripts/migrate-v2.mjs ./scripts/
 USER node
 EXPOSE 3000
 CMD ["sh", "/app/scripts/start-container.sh"]

@@ -60,3 +60,9 @@ git push origin main
 CI will still fail at `actions/checkout`: the repository is in Git's SHA-256
 object format and GitHub's runners ship a SHA-1 git. Recreate it as SHA-1 and
 the same workflows pass untouched.
+
+## 2.0 review update
+
+The workflows now initialize Git with the object format matching the checked-out
+revision. No repository recreation or history rewrite is necessary for the
+proposed workaround. Hosted Actions compatibility must still be confirmed by CI.

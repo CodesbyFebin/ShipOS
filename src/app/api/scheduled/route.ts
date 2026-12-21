@@ -1,3 +1,4 @@
+import { secure } from "@/lib/shipos/workspace";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { normalizeRepoUrl } from "@/lib/shipos/ingest";
@@ -5,7 +6,7 @@ import { normalizeRepoUrl } from "@/lib/shipos/ingest";
 export const runtime = "nodejs";
 
 /** GET /api/scheduled — list scheduled auto-audits. */
-export async function GET() {
+async function handleGET() {
   const items = await db.scheduledAudit.findMany({ orderBy: { createdAt: "desc" } });
   return NextResponse.json(
     items.map((s) => ({
@@ -23,7 +24,7 @@ export async function GET() {
 }
 
 /** POST /api/scheduled — add a repo to the schedule. body: { repoUrl, frequency } */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let body: { repoUrl?: string; frequency?: string };
   try {
     body = await req.json();
@@ -48,14 +49,14 @@ export async function POST(req: Request) {
 }
 
 /** PATCH /api/scheduled — toggle on/off. body: { id, enabled } */
-export async function PATCH(req: Request) {
+async function handlePATCH(req: Request) {
   let body: { id?: string; enabled?: boolean };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ ok: false, error: "Invalid JSON body" }, { status: 400 });
   }
-  if (!body.id) return NextResponse.json({ ok: false, error: "id required" }, { status: 400 });
+  if (!body.id || typeof body.enabled !== "boolean") return NextResponse.json({ ok: false, error: "id required" }, { status: 400 });
   try {
     const item = await db.scheduledAudit.update({
       where: { id: body.id },
@@ -68,7 +69,7 @@ export async function PATCH(req: Request) {
 }
 
 /** DELETE /api/scheduled?id=... */
-export async function DELETE(req: Request) {
+async function handleDELETE(req: Request) {
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return NextResponse.json({ ok: false, error: "id required" }, { status: 400 });
   try {
@@ -78,3 +79,11 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
   }
 }
+
+export const GET = secure(handleGET, {});
+
+export const POST = secure(handlePOST, { paid: "PRO" });
+
+export const PATCH = secure(handlePATCH, { paid: "PRO" });
+
+export const DELETE = secure(handleDELETE, {});

@@ -1,3 +1,4 @@
+import { secure } from "@/lib/shipos/workspace";
 // ─────────────────────────────────────────────────────────────────────────────
 // ShipOS Render Cloud — job detail.
 //   GET  /api/render/[id]              → live stage machine state + queue position
@@ -38,7 +39,7 @@ async function loadJob(id: string) {
   return db.renderJob.findUnique({ where: { id } });
 }
 
-export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handleGET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const url = new URL(req.url);
 
@@ -168,7 +169,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   });
 }
 
-export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handleDELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const job = await db.renderJob.findUnique({ where: { id } });
   if (!job) return NextResponse.json({ ok: false, error: "Render job not found" }, { status: 404 });
@@ -178,3 +179,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   await db.renderJob.update({ where: { id }, data: { status: "canceled", stage: "canceled" } });
   return NextResponse.json({ ok: true });
 }
+
+export const GET = secure(handleGET, { demo: true });
+
+export const DELETE = secure(handleDELETE, { demo: true });

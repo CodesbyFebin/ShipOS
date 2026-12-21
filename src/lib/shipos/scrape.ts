@@ -298,7 +298,7 @@ export async function scrapeCommits(owner: string, repo: string, branch: string,
  * the fallback: one request, no token required.
  */
 export async function fetchRootEntries(owner: string, repo: string, branch: string): Promise<ScrapedTreeItem[]> {
-  const token = process.env.GITHUB_TOKEN;
+  const token = process.env.SHIPOS_LOCAL_DEMO === "1" && !process.env.SHIPOS_WORKSPACES ? process.env.GITHUB_TOKEN : undefined;
   try {
     const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/?ref=${encodeURIComponent(branch)}`, {
       headers: {
@@ -352,7 +352,7 @@ function parseCount(s: string): number {
  * Works with or without GITHUB_TOKEN; returns null on any failure.
  */
 export async function fetchCommitCount(owner: string, repo: string, branch: string): Promise<number | null> {
-  const token = process.env.GITHUB_TOKEN;
+  const token = process.env.SHIPOS_LOCAL_DEMO === "1" && !process.env.SHIPOS_WORKSPACES ? process.env.GITHUB_TOKEN : undefined;
   try {
     const res = await fetch(
       `https://api.github.com/repos/${owner}/${repo}/commits?sha=${encodeURIComponent(branch)}&per_page=1`,
@@ -378,7 +378,7 @@ export async function fetchCommitCount(owner: string, repo: string, branch: stri
 }
 
 export async function tryRestApi(...segments: string[]): Promise<Record<string, unknown> | null> {
-  const token = process.env.GITHUB_TOKEN;
+  const token = process.env.SHIPOS_LOCAL_DEMO === "1" && !process.env.SHIPOS_WORKSPACES ? process.env.GITHUB_TOKEN : undefined;
   if (!token) return null;
   try {
     const url = new URL("https://api.github.com");

@@ -475,30 +475,21 @@ function ScheduledAudits({
 
 // ── API Keys (TEAM) ──────────────────────────────────────────────────────────
 
-function adminHeaders(token: string, json = false): HeadersInit {
-  const headers: Record<string, string> = { "x-shipos-admin-token": token };
-  if (json) headers["Content-Type"] = "application/json";
-  return headers;
-}
-
 function ApiKeysSection({ team, onUpgrade }: { team: boolean; onUpgrade: () => void }) {
   const [items, setItems] = useState<ApiKeyItem[]>([]);
   const [label, setLabel] = useState("");
-  const [adminToken, setAdminToken] = useState("");
   const [newKey, setNewKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [origin] = useState(() => (typeof window !== "undefined" ? window.location.origin : ""));
 
   const refresh = useCallback(async () => {
-    if (!adminToken.trim()) return;
     try {
       const res = await fetch("/api/apikeys", {
         cache: "no-store",
-        headers: adminHeaders(adminToken.trim()),
       });
       if (res.status === 401 || res.status === 503) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        toast({ title: "Admin token required", description: body.error ?? `HTTP ${res.status}`, tone: "danger" });
+        toast({ title: "Workspace admin required", description: body.error ?? `HTTP ${res.status}`, tone: "danger" });
         return;
       }
       if (!res.ok) return;
@@ -506,18 +497,18 @@ function ApiKeysSection({ team, onUpgrade }: { team: boolean; onUpgrade: () => v
     } catch {
       toast({ title: "Could not load API keys", tone: "danger" });
     }
-  }, [adminToken]);
+  }, []);
 
   useEffect(() => {
-    if (team && adminToken.trim()) void refresh();
-  }, [team, adminToken, refresh]);
+    if (team) void refresh();
+  }, [team, refresh]);
 
   const generate = async () => {
     setBusy(true);
     try {
       const res = await fetch("/api/apikeys", {
         method: "POST",
-        headers: adminHeaders(adminToken.trim(), true),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ label }),
       });
       const body = (await res.json()) as ApiKeyItem & { ok: boolean; error?: string };
@@ -537,7 +528,6 @@ function ApiKeysSection({ team, onUpgrade }: { team: boolean; onUpgrade: () => v
     try {
       const res = await fetch(`/api/apikeys?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
-        headers: adminHeaders(adminToken.trim()),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setItems((prev) => prev.filter((i) => i.id !== id));
@@ -572,14 +562,6 @@ function ApiKeysSection({ team, onUpgrade }: { team: boolean; onUpgrade: () => v
             <span className="break-all font-mono">{newKey}</span>
           </Alert>
         )}
-        <TextField
-          label="Admin token"
-          type="password"
-          value={adminToken}
-          onChange={(e) => setAdminToken(e.target.value)}
-          hint="Must match SHIPOS_ADMIN_TOKEN. Required to list, create, or revoke keys."
-          className="font-mono"
-        />
         <div className="flex flex-col gap-2 sm:flex-row">
           <TextField
             label="Key label"

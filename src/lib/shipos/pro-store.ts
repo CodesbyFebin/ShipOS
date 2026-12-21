@@ -142,6 +142,11 @@ export const useProStore = create<ProStore>()(
     {
       name: "shipos-pro",
       storage: createJSONStorage(() => localStorage),
+      // Cached browser state cannot grant a paid tier or carry previous workspace data.
+      version: 2,
+      migrate: () => ({}),
+      partialize: (state) => ({ strictness: state.strictness, customWeights: state.customWeights,
+        autoFixSections: state.autoFixSections, onboarded: state.onboarded }),
     }
   )
 );
