@@ -18,6 +18,7 @@ export type TabsProps<T extends string> = {
     /** Names the set for screen readers, e.g. "Agent sections". */
     label: string;
     className?: string;
+    idPrefix?: string;
 };
 
 /**
@@ -27,8 +28,9 @@ export type TabsProps<T extends string> = {
  *
  * For two or three exclusive options inside a page, use SegmentedControl.
  */
-export function Tabs<T extends string>({ items, value, onChange, label, className }: TabsProps<T>) {
-    const id = useId();
+export function Tabs<T extends string>({ items, value, onChange, label, className, idPrefix }: TabsProps<T>) {
+    const generatedId = useId();
+    const id = idPrefix ?? generatedId;
     const listRef = useRef<HTMLDivElement | null>(null);
     const [ink, setInk] = useState({ left: 0, width: 0 });
 
@@ -131,6 +133,8 @@ export function Tabs<T extends string>({ items, value, onChange, label, classNam
 
 export type TabPanelProps = {
     children: ReactNode;
+    id?: string;
+    labelledBy?: string;
     /**
      * Render every panel and hide the inactive ones instead of rendering only
      * the selected one. For a page whose tab content has to be indexable: a
@@ -143,10 +147,10 @@ export type TabPanelProps = {
 };
 
 /** The content for the selected tab. Render only the selected one, unless `hidden` says otherwise. */
-export function TabPanel({ children, hidden, className }: TabPanelProps) {
+export function TabPanel({ children, hidden, className, id, labelledBy }: TabPanelProps) {
     return (
         // The `hidden` class too: a caller's `flex`/`grid` class would otherwise beat the attribute and show every panel.
-        <div role="tabpanel" tabIndex={0} hidden={hidden} className={cn("focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary", className, hidden && "hidden")}>
+        <div role="tabpanel" id={id} aria-labelledby={labelledBy} tabIndex={0} hidden={hidden} className={cn("focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary", className, hidden && "hidden")}>
             {children}
         </div>
     );

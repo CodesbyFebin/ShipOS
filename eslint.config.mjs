@@ -19,14 +19,6 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     // React rules
     "react-hooks/exhaustive-deps": "off",
     "react-hooks/purity": "off",
-    // set-state-in-effect fires on 17 pre-existing call sites (src/app/page.tsx,
-    // pro-hub, video-studio, demo-maker, render-cloud, carousel, use-mobile …).
-    // Each needs a behavioural refactor to derive state instead of setting it in
-    // an effect, which is out of scope here and untestable without a UI harness.
-    // Off like the other react-hooks rules above: enabling a rule that lives in
-    // eslint-config-next's plugin needs that plugin registered in this object,
-    // and it is a transitive dependency, not a declared one.
-    "react-hooks/set-state-in-effect": "off",
     "react/no-unescaped-entities": "off",
     "react/display-name": "off",
     "react/prop-types": "off",

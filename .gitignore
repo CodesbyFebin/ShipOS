@@ -50,10 +50,7 @@ local-*
 # sqlite database — recreate with `bun run db:push`
 /db/*.db
 /db/*.db-journal
-
-# test + coverage output
-coverage
-.vitest
+/prisma/db/
 
 # sandbox-local folders
 /download

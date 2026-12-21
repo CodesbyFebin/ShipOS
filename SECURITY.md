@@ -1,50 +1,16 @@
-# Security Policy
+# Security
 
-## Supported versions
+This repository includes an offline Workbench and a single-instance demo application. Keep the demo application behind local or trusted access. Its shared project, job, and demo license APIs are not designed for multi-tenant hosting.
 
-| Version | Supported |
-| ------- | --------- |
-| `main` (latest) | Yes |
-| Older tags | No — upgrade first |
+If GitHub private vulnerability reporting is enabled for the repository, use its Security tab. Otherwise, contact the repository maintainer through a private channel before disclosing details.
 
-ShipOS runs locally with a SQLite database and an optional LLM key, so most
-issues will be about the ingestion surface (arbitrary repo URLs) and the
-public API (`/api/v1/audit`).
+Include the affected version or commit, impact, prerequisites, and minimal reproduction steps. Keep credentials, personal data, and exploit details out of public issues.
 
-## Reporting a vulnerability
+## API key administration
 
-**Please do not open a public issue for a security problem.**
+`GET`, `POST`, and `DELETE` `/api/apikeys` require `SHIPOS_ADMIN_TOKEN`. The server fails closed with HTTP 503 if that variable is unset, and HTTP 401 if the token does not match. Send the token in the `x-shipos-admin-token` header or as `Authorization: Bearer <token>`.
 
-Use GitHub's private vulnerability reporting instead:
+Stored keys are SHA-256 hashes. List responses show only a prefix and the last four characters. The full `skos_` secret is returned once, in the `POST` response at creation. `/api/v1/audit` still accepts the original secret in `x-api-key` and looks it up by hash. Existing plaintext rows are hashed on first successful use or by running `node scripts/migrate-apikeys.mjs` after `bun run db:push`.
+## Evidence receipts
 
-1. Open https://github.com/CodesbyFebin/ShipOS/security/advisories/new
-2. Include reproduction steps, affected version/commit, and impact.
-
-Alternatively, open the repository's **Security** tab and choose
-**Advisories → Report a vulnerability**.
-
-You will get an acknowledgement within 72 hours, and a fix or mitigation plan
-within 14 days. Reporters are credited in the fix's release notes unless they
-ask to stay anonymous.
-
-## Scope notes
-
-In scope:
-
-- Server-side request forgery or SSRF in repo ingestion / scraping
-- Injection through generated artifacts (README, JSON-LD, `llms.txt`)
-- Auth or key-handling flaws in the PRO endpoints (`/api/v1/*`, API keys)
-- Committed secrets, dependency confusion, path traversal in export bundles
-
-Out of scope:
-
-- Findings that need a modified local `.env` or a patched dependency
-- Rate-limit or denial-of-service reports against a self-hosted instance
-- Output of an LLM provider used through the optional enhancement path
-
-## Hardening for self-hosters
-
-- Never commit `.env`; copy `.env.example` and keep `DATABASE_URL` local.
-- Rotate any key that has ever been pasted into an issue or a log.
-- Put the app behind a reverse proxy (see `Caddyfile`) and do not expose
-  `/api/*` to the public internet without an API key.
+The P0 evidence engine can issue a receipt with a schema version, canonical content hash, and optional HMAC-SHA256 signature when `SHIPOS_EVIDENCE_HMAC_KEY` is set. A hash or signature only attests to the receipt bytes, not to the authenticity of an upstream website or GitHub setting that was not fetched.

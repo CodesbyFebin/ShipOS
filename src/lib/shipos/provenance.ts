@@ -7,6 +7,7 @@
 import { z } from "zod";
 import type { ClaimEntry, ClaimLedger, Narrative, RepoData } from "./types";
 import { chatJson } from "./llm";
+import { parseStarCount } from "./claim-stars.mjs";
 
 // ── Narrative extraction ─────────────────────────────────────────────────────
 
@@ -196,20 +197,6 @@ function latestCommitSha(repo: RepoData): string | null {
   return repo.commits[0]?.sha ?? null;
 }
 
-/**
- * Read a star count out of a claim, allowing up to two words between the number
- * and the word "stars" ("1,000,000 GitHub stars", "2.7k total stars").
- * Returns null when the claim carries no parseable number at all.
- */
-function parseStarCount(text: string): number | null {
-  const m = text.match(/(\d[\d.,]*)\s*([km])?\b(?:\s+[a-z][\w-]*){0,2}\s+stars?\b/i);
-  if (!m) return null;
-  const n = Number.parseFloat(m[1].replace(/,/g, ""));
-  if (!Number.isFinite(n)) return null;
-  const unit = (m[2] ?? "").toLowerCase();
-  return unit === "k" ? n * 1000 : unit === "m" ? n * 1_000_000 : n;
-}
-
 function verifyClaim(c: { claim: string; category: ClaimEntry["category"]; evidenceHint: string }, repo: RepoData, idx: number): ClaimEntry {
   const base = { id: `claim-${idx}`, claim: c.claim, category: c.category };
   const hint = (c.evidenceHint ?? "").trim();
@@ -227,7 +214,7 @@ function verifyClaim(c: { claim: string; category: ClaimEntry["category"]; evide
   // ── Star claims
   if (/star/.test(claimText)) {
     const claimed = parseStarCount(claimText);
-    // No number to check against: this is a soft claim, not a verified fact.
+    // No number to check against: a soft claim, not a verified fact.
     if (claimed == null) {
       return { ...base, status: "PARTIAL", confidence: 0.5, evidence: `GitHub live metadata · ${repo.stars} stars`, commitSha: null, filePath: null, reason: "Claim mentions stars without a checkable count" };
     }

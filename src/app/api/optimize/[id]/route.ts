@@ -6,7 +6,7 @@ import type {
   OptimizeJobResponse,
   OptimizationPack,
 } from "@/lib/shipos/optimize-types";
-import { repoMetaSnapshot } from "@/lib/shipos/optimize-types";
+import { optimizationGuidance } from "@/lib/shipos/optimize-types";
 
 function parse<T>(raw: string | null | undefined, fallback: T): T {
   if (!raw) return fallback;
@@ -35,8 +35,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     homepage: null,
     pushedAt: null,
   };
-  const metaRaw = parse<Record<string, unknown> | null>(job.repoMetaJson, null);
-  const repoMeta = metaRaw ? repoMetaSnapshot(metaRaw as Parameters<typeof repoMetaSnapshot>[0]) : fallbackMeta;
+  const repoMeta = parse<OptimizeJobResponse["repoMeta"]>(job.repoMetaJson, fallbackMeta);
+  const checklist = parse<ChecklistEntry[] | null>(job.checklistJson, null);
 
   const payload: OptimizeJobResponse = {
     id: job.id,
@@ -48,8 +48,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     error: job.error,
     packSource: job.packSource === "fallback" ? "fallback" : "llm",
     before: parse<DimensionBreakdown | null>(job.beforeJson, null),
-    after: parse<DimensionBreakdown | null>(job.afterJson, null),
-    checklist: parse<ChecklistEntry[] | null>(job.checklistJson, null),
+    after: null,
+    checklist: checklist?.map(({ item, before }) => ({ item, before, after: optimizationGuidance(item, before) })) ?? null,
     artifacts: parse<OptimizationPack | null>(job.artifactsJson, null),
     repoMeta,
     createdAt: job.createdAt.toISOString(),

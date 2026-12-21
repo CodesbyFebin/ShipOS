@@ -5,32 +5,30 @@ import { cn } from "@/lib/utils";
 
 /**
  * ScoreRing — one visibility ring (SEO / AEO / GEO).
- * Shows the before score the engine detected, and the 100/100 the pack ships.
+ * Shows the score measured from the scanned repository.
  */
 export function ScoreRing({
   label,
   hint,
   icon,
-  before,
-  after,
+  score,
   toneClass,
   trackClass,
 }: {
   label: string;
   hint: string;
   icon: IconGlyph;
-  before: number;
-  after: number;
+  score: number;
   toneClass: string;
   trackClass: string;
 }) {
   const R = 46;
   const C = 2 * Math.PI * R;
-  const pct = Math.max(0, Math.min(100, after)) / 100;
+  const pct = Math.max(0, Math.min(100, score)) / 100;
 
   return (
     <div className="flex min-w-0 flex-1 flex-col items-center gap-2 rounded-medium bg-surface-container p-4">
-      <div className="relative h-28 w-28" role="img" aria-label={`${label}: ${before} before, ${after} after optimization`}>
+      <div className="relative h-28 w-28" role="img" aria-label={`${label}: ${score} out of 100 observed`}>
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
           <circle cx="50" cy="50" r={R} fill="none" strokeWidth="7" className={trackClass} />
           <circle
@@ -45,10 +43,10 @@ export function ScoreRing({
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-display-sm tnum leading-none">{after}</span>
+          <span className="text-display-sm tnum leading-none">{score}</span>
           <span className="mt-0.5 flex items-center gap-1 text-label-sm text-on-surface-variant">
             <Icon icon={icon} size="sm" />
-            was {before}
+            observed
           </span>
         </div>
       </div>

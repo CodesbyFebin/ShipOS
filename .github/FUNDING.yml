@@ -1,8 +1,1 @@
-# Funding — powers the "Sponsor" button on the repo page.
-# Uncomment the platforms you actually use; an empty file shows no button.
-github: [CodesbyFebin]
-# patreon: your-patreon
-# open_collective: your-collective
-# ko_fi: your-kofi
-# buy_me_a_coffee: your-handle
-# custom: ["https://your-site.example/support"]
+github: CodesbyFebin

@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // ShipOS — Full Repo Optimization Engine contract (client ⇄ server).
 // Three visibility rings — Search SEO · Answer Engines (AEO) · Generative
-// Engines (GEO) — each scored 0-100 before the pack, each 100/100 after.
+// Engines (GEO) — each scored 0–100 from the observed repository.
 // The pack = 4 headline assets (description · topics · agents.txt · llms.txt)
 // + 50 other optimizations = 54 catalog items in optimize-catalog.ts.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -157,8 +157,14 @@ export interface DimensionBreakdown {
 export interface ChecklistEntry {
   item: CatalogItem;
   before: ItemSignal;
-  /** Always true once the pack is generated — every catalog item is covered. */
+  /** The observed pass remains unchanged until a new repository scan. */
   after: ItemSignal;
+}
+
+export function optimizationGuidance(item: CatalogItem, before: ItemSignal): ItemSignal {
+  if (before.pass) return { pass: true, detail: "Observed in the scanned repository." };
+  const guidance = item.artifact ? `Review and apply the ${ARTIFACT_LABELS[item.artifact]} draft. ` : "";
+  return { pass: false, detail: `${guidance}${item.applies}` };
 }
 
 export interface OptimizeJobListItem {

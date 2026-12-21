@@ -44,7 +44,6 @@ import type {
   OptimizationCategory,
 } from "@/lib/shipos/optimize-types";
 import { OPTIMIZE_CATEGORY_LABELS } from "@/lib/shipos/optimize-types";
-import { gradeFor } from "@/lib/shipos/audit-types";
 import { ScoreRing } from "./score-ring";
 import { HeadlineAssets, PackAssets } from "./pack-cards";
 import { cn } from "@/lib/utils";
@@ -52,7 +51,7 @@ import { cn } from "@/lib/utils";
 // ─────────────────────────────────────────────────────────────────────────────
 // OptimizerTab — Full Repo Optimization Engine.
 // 4 headline assets (description · topics · agents.txt · llms.txt) + 50 other
-// optimizations = a 54-point pack that takes SEO · AEO · GEO to 100/100.
+// recommendations make up a 54-point review pack.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const REPO_PATTERN = /^https?:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/?$/;
@@ -67,7 +66,7 @@ const STAGES: { id: OptimizeJobResponse["stage"]; label: string; detail: string;
   { id: "ingesting", label: "Ingesting", detail: "repo metadata, tree, README, manifests", icon: ScanLine },
   { id: "scoring", label: "Scoring visibility", detail: "54 deterministic detectors · SEO / AEO / GEO", icon: Gauge },
   { id: "generating", label: "Writing the pack", detail: "description · topics · agents.txt · llms.txt + 50 more", icon: Wand2 },
-  { id: "auditing", label: "Re-scoring", detail: "apply the pack → 100/100 on every ring", icon: ShieldCheck },
+  { id: "auditing", label: "Preparing guidance", detail: "match observed evidence to the available drafts", icon: ShieldCheck },
 ];
 
 const CATEGORY_ICONS: Record<OptimizationCategory, IconGlyph> = {
@@ -93,7 +92,7 @@ function checklistMarkdown(job: OptimizeJobResponse): string {
   const lines: string[] = [
     `# ShipOS Optimization Pack — ${job.owner}/${job.repo}`,
     "",
-    `Before → after: SEO ${job.before?.seo ?? 0}→100 · AEO ${job.before?.aeo ?? 0}→100 · GEO ${job.before?.geo ?? 0}→100`,
+    `Observed scores: SEO ${job.before?.seo ?? 0} · AEO ${job.before?.aeo ?? 0} · GEO ${job.before?.geo ?? 0}`,
     "",
     "## Headline assets",
     "- Repo description — paste into GitHub → About",
@@ -104,7 +103,7 @@ function checklistMarkdown(job: OptimizeJobResponse): string {
     "## 54-point checklist",
   ];
   for (const e of job.checklist ?? []) {
-    lines.push(`- [x] (${e.item.dimension.toUpperCase()}) ${e.item.title} — was: ${e.before.detail}`);
+    lines.push(`- [${e.before.pass ? "x" : " "}] (${e.item.dimension.toUpperCase()}) ${e.item.title} — ${e.before.detail} Next: ${e.after.detail}`);
   }
   return lines.join("\n");
 }
@@ -152,7 +151,7 @@ export function OptimizerTab({ onBack }: { onBack: () => void }) {
         if (data.status === "ready") {
           void refreshRecent();
           toast({
-            title: "Pack forged — 100/100",
+            title: "Optimization drafts ready",
             description: `${data.owner}/${data.repo} now ships SEO · AEO · GEO at full marks.`,
             tone: "success",
           });
@@ -256,7 +255,7 @@ export function OptimizerTab({ onBack }: { onBack: () => void }) {
           <div className="min-w-0 flex-1">
             <h1 className="text-headline-sm">Full Repo Optimization</h1>
             <p className="text-body-sm text-on-surface-variant">
-              SEO · AEO · GEO scored 0-100 — then shipped to <span className="font-medium">100/100</span> with one pack:{" "}
+              Scan SEO, AEO, and GEO signals and generate a review pack:{" "}
               <span className="font-mono text-[0.92em]">description · topics · agents.txt · llms.txt</span> + 50 other optimizations.
             </p>
           </div>
@@ -285,7 +284,7 @@ export function OptimizerTab({ onBack }: { onBack: () => void }) {
             loadingLabel="Optimizing…"
             className="sm:self-end"
           >
-            Optimize to 100/100
+            Scan and build drafts
           </Button>
         </div>
 
@@ -378,7 +377,7 @@ export function OptimizerTab({ onBack }: { onBack: () => void }) {
             <Card className="flex flex-col gap-4 p-4 sm:p-6">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <Badge tone="premium" icon={ShieldCheck}>
-                  Grade {gradeFor(100)} · 100/100
+                  Observed visibility
                 </Badge>
                 <Badge tone={job.packSource === "llm" ? "primary" : "secondary"} icon={Sparkles}>
                   {job.packSource === "llm" ? "LLM-written pack" : "Deterministic template pack"}
@@ -428,14 +427,14 @@ export function OptimizerTab({ onBack }: { onBack: () => void }) {
               </div>
 
               <div className="flex flex-col gap-3 sm:flex-row">
-                <ScoreRing label="Search SEO" hint="Google · Bing · GitHub search" icon={Search} before={job.before?.seo ?? 0} after={job.after?.seo ?? 100} toneClass="text-primary" trackClass="text-secondary-container" />
-                <ScoreRing label="Answer Engines" hint="Perplexity · AI Overviews" icon={MessagesSquare} before={job.before?.aeo ?? 0} after={job.after?.aeo ?? 100} toneClass="text-tertiary" trackClass="text-secondary-container" />
-                <ScoreRing label="Generative Engines" hint="ChatGPT · Claude · Gemini" icon={Bot} before={job.before?.geo ?? 0} after={job.after?.geo ?? 100} toneClass="text-secondary" trackClass="text-secondary-container" />
+                <ScoreRing label="Search SEO" hint="Google · Bing · GitHub search" icon={Search} score={job.before?.seo ?? 0} toneClass="text-primary" trackClass="text-secondary-container" />
+                <ScoreRing label="Answer Engines" hint="Perplexity · AI Overviews" icon={MessagesSquare} score={job.before?.aeo ?? 0} toneClass="text-tertiary" trackClass="text-secondary-container" />
+                <ScoreRing label="Generative Engines" hint="ChatGPT · Claude · Gemini" icon={Bot} score={job.before?.geo ?? 0} toneClass="text-secondary" trackClass="text-secondary-container" />
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-label-md text-on-surface-variant">
                 <Icon icon={ArrowRight} size="sm" />
-                Every ring now reads 100/100 — the pack below satisfies all 54 catalog items. Commit the files, paste the copy, done.
+                Scores reflect the scanned repository. Review the drafts, apply the changes, and scan again to measure progress.
               </div>
             </Card>
 
@@ -501,10 +500,10 @@ export function OptimizerTab({ onBack }: { onBack: () => void }) {
                                   ) : null}
                                 </div>
                                 <p className="text-label-md text-on-surface-variant">
-                                  <span className="text-error">before:</span> {e.before.detail}
+                                  <span className="text-error">Observed:</span> {e.before.detail}
                                 </p>
                                 <p className="text-label-md text-on-surface-variant">
-                                  <span className="text-primary">after:</span> {e.after.detail}
+                                  <span className="text-primary">Guidance:</span> {e.after.detail}
                                 </p>
                               </div>
                             </li>
@@ -524,7 +523,7 @@ export function OptimizerTab({ onBack }: { onBack: () => void }) {
               <div className="text-title-md">Paste a repo — get the 54-point pack</div>
               <p className="max-w-md text-body-sm text-on-surface-variant">
                 The engine scans your repository with 54 deterministic detectors, scores Search-SEO / Answer-Engine /
-                Generative-Engine visibility, then writes the pack that takes every ring to 100/100.
+                Generative-Engine visibility, then generates drafts and manual next steps.
               </p>
               {url && REPO_PATTERN.test(url) ? (
                 <Button icon={Wand2} onClick={() => void start(url)}>

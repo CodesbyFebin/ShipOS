@@ -1,229 +1,345 @@
-# ShipOS — The Universal Submission Engine
+# ShipOS v2 — The Universal Submission Engine
 
-[![CI](https://img.shields.io/github/actions/workflow/status/CodesbyFebin/ShipOS/ci.yml?branch=main&label=ci)](https://github.com/CodesbyFebin/ShipOS/actions/workflows/ci.yml)
-[![codecov](https://img.shields.io/badge/coverage-codecov-blue)](codecov.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Next.js 16](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org)
-[![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178c6)](https://www.typescriptlang.org)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
+Audit a GitHub repository, build a launch kit from evidence, and plan a demo you can record.
 
-**One URL. Every Artifact. Zero Lies.**
+![ShipOS terminal walkthrough showing a local audit, a version bump, and the Workbench utility count](docs/media/workbench-demo.gif)
 
-ShipOS turns a GitHub repository into a complete, provenance-verified launch kit — and then films it. Paste a repo URL and get an audited README, a 0–100 full-repo score with ranked fixes, an SEO/AEO/GEO 100/100 optimization pack, a cinematic 5-minute demo film, and a 4K render bundle. Every claim is verified against real commits before it ships.
+[Open Workbench](https://codesbyfebin.github.io/Ship-Repo-OS/) · [Quick start](#quick-start) · [100+ features](docs/feature-index.md) · [50+ README widgets](docs/readme-widgets.md) · [Three-minute recording guide](docs/demo-recording.md) · [Static banner](docs/media/shipos-readme-banner.png) · [Branding kit](assets/branding/dimension-specs.md)
 
-```
-repo URL ──► ingest (10 claws) ──► audit (50 checks · 0–100) ──► forge ──► verify ──► ship
-                    │
-                    ├──► optimize (SEO · AEO · GEO → 100/100 · 54-point pack)
-                    ├──► demo film (60s / 150s / 300s · 10 acts · LLM voiceover)
-                    ├──► render cloud (Path B · 4K · GPU-quota pipeline)
-                    └──► competitor radar (the repo-to-video field, mapped)
-```
+[![CI](https://github.com/CodesbyFebin/Ship-Repo-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/CodesbyFebin/Ship-Repo-OS/actions/workflows/ci.yml)
+[![Stars](https://img.shields.io/github/stars/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/stargazers)
+[![Forks](https://img.shields.io/github/forks/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/forks)
+[![License](https://img.shields.io/github/license/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/blob/main/LICENSE)
+[![Release](https://img.shields.io/github/v/release/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/releases)
+[![Tag](https://img.shields.io/github/v/tag/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/tags)
+[![Repo size](https://img.shields.io/github/repo-size/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS)
+[![Top language](https://img.shields.io/github/languages/top/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS)
+[![Contributors](https://img.shields.io/github/contributors/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/graphs/contributors)
+[![Issues](https://img.shields.io/github/issues/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/issues)
+[![Pull requests](https://img.shields.io/github/issues-pr/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/pulls)
+[![Last commit](https://img.shields.io/github/last-commit/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/commits/main/)
+[![Watchers](https://img.shields.io/github/watchers/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/watchers)
+[![Languages](https://img.shields.io/github/languages/count/CodesbyFebin/Ship-Repo-OS?style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS)
+[![Built with TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white&style=flat-square)](https://github.com/CodesbyFebin/Ship-Repo-OS/blob/main/tsconfig.json)
 
----
+## ShipOS v2 workspace
 
-## Table of Contents
+The Ardia Nova–inspired workspace groups repository, production, and discovery workflows in a sidebar. Paste a GitHub URL into the address bar to open Launch Kit with the repository filled in. Use Ctrl+K or Command+K to find a workflow, and open the inspector for the active workflow and package status.
 
-- [The Nine Modes](#the-nine-modes)
-- [Quick Start](#quick-start)
-- [Architecture](#architecture)
-- [The zero-lies loop](#the-zero-lies-loop)
-- [API Examples](#api-examples)
-- [Running your own audit](#running-your-own-audit)
-- [Troubleshooting & FAQ](#troubleshooting--faq)
-- [Tech Stack](#tech-stack)
-- [Contributing](#contributing)
-- [License](#license)
+## Overview
 
----
+ShipOS helps developers turn a GitHub repository into a launch or submission kit. It audits repository evidence, drafts a README and optimization assets, and prepares demo material. The full package records whether claims are verified, partial, or rejected. The [Proof Ledger](#proof-ledger) links this README's main capability claims to source files.
 
-## The Nine Modes
+### The problem
 
-| Mode | What it does |
-|------|--------------|
-| **Full Package** | One URL → README, demo script, pitch deck, report, SEO report, repo health, claim ledger, export bundle. Every claim checked against real commits (verified / partial / rejected). |
-| **Full Repo Auditor** | Repo-wide deterministic audit: 50 checks × 100 points across Docs 25 · Code Quality 25 · Security 20 · DevOps 15 · Community 15, grades S–F. Every missing point gets a ranked fix with full copy-paste code. Also supports a zero-network **file-list mode** and strictness levels. |
-| **Optimization Engine** | Scores Search-Engine (SEO), Answer-Engine (AEO) and Generative-Engine (GEO) visibility 0–100, then ships the 54-point pack: description, topics, `agents.txt`, `llms.txt`, FAQ, JSON-LD, robots AI rules, launch copy — and re-scores to 100/100/100. |
-| **Demo Maker** | Repo URL → **5-minute demo film**: 10 acts, ~300s schema, LLM-written voiceover with a deterministic fallback, captions, brief, scene editor, and one-click WebM export or Render Cloud handoff. Audit facts are woven into the story ("audit before filming"). |
-| **README Upgrader** | Zero-trust README audit across 8 categories → the full 100/100 README with every fix applied. |
-| **Video Studio (Path A)** | Cinematic canvas player + browser recorder. Edit the scene schema, play the story, export WebM instantly — $0, no server. |
-| **Render Cloud (Path B)** | Real 4K pipeline on free GPU quotas: GPU bursts for voiceover/banners/captions, CPU Remotion + ffmpeg muxing, daily 300 GPU-second budget ledger, ZIP bundle with deploy files. |
-| **Competitor Radar** | The repo-to-video field, mapped: Nov-8 leaderboard of 15 trending tools, 5 category deep-dives, 11-capability feature matrix, 4 field patterns, and the 6 doors it leaves open — ShipOS's roadmap. |
-| **PRO** | Gated extras: 4K renders, scheduled auto-audits, public API keys (`/api/v1/audit`), team seats. |
+Preparing a project for launch means turning repository details into clear documentation, proof, and media. That work is easy to repeat across tools, and unsupported claims can make their way into the final package.
 
----
+### The solution
 
-## Quick Start
+Start with a repository URL for the live engines or run GitHub Workbench on local evidence. ShipOS puts repository auditing, launch assets, developer utilities, and demo production in one workspace.
+
+## Contents
+
+- [Features and modes](#features-and-modes)
+- [Quick start](#quick-start), [environment variables](#environment-variables), and [troubleshooting](#troubleshooting)
+- [Architecture](#architecture), [project structure](#project-structure), and [tech stack](#tech-stack)
+- [Available scripts](#available-scripts) and [API examples](#api-examples)
+- [Testing and continuous integration](#testing-and-continuous-integration), [deployment](#deployment), and [security](#security)
+- [Repository audit](#repository-audit), [proof ledger](#proof-ledger), and [roadmap](#roadmap)
+- [FAQ](#faq), [support](#support-and-community), and [contributing](#contributing)
+- [Changelog](#changelog), [acknowledgments](#acknowledgments), [star history](#star-history), and [license](#license)
+
+## Features and modes
+
+| Mode | What it does | Implementation |
+| --- | --- | --- |
+| **GitHub Workbench** | 40 evidence checks, 30 launch assets, and 30 runnable utilities. Exports a profile README, banner previews, and launch files. The local CLI produces GIF, MP4, and WebVTT media. | [Workbench guide](docs/workbench.md) |
+| **Production Studio** | Build a timed storyboard, record and edit footage, export film and design assets, check page HTML, and prepare release drafts. The workspace includes individual entries for all ten companion projects. | [Production Studio and companions](docs/production-studio.md) |
+| **Full Package** | Creates a README, demo script and storyboard, pitch deck, project report, viva prep, compliance checklist, claim ledger, and export bundle. Includes SEO and repo health scores. | [Pipeline](src/lib/shipos/pipeline.ts) |
+| **Full Repo Auditor** | Runs 50 deterministic checks, assigns an S–F grade, and returns ranked fixes with code. Categories are docs (25 points), code quality (25), security (20), DevOps (15), and community (15). Supports strictness levels and a zero-network file-list scan. | [Audit rules](src/lib/shipos/repo-audit.ts) |
+| **Optimization Engine** | Measures SEO, AEO, and GEO signals on a 0–100 scale. Its 54-point review pack includes description, topics, `agents.txt`, `llms.txt`, FAQ, JSON-LD, AI crawler guidance, and launch copy. Apply changes and rerun to measure results. | [Optimizer](src/lib/shipos/optimizer.ts) |
+| **Demo Maker** | Creates a 10-act film plan for 60, 150, 180, or 300 seconds, with a brief, captions, and a scene editor. Uses an LLM-written voiceover script when available, with a deterministic fallback. Exports browser video and caption files or hands off to Render Cloud. | [Demo engine](src/lib/shipos/demo-engine.ts) |
+| **README Upgrader** | Audits a README across eight categories, produces an upgraded draft, and reports its score under the README rubric. | [Upgrader](src/lib/shipos/upgrader.ts) |
+| **Video Studio (Path A)** | Plays an editable cinematic scene schema on a canvas and exports WebM or MP4, depending on browser support. Keep the tab visible during export. | [Video Studio](src/components/shipos/studio/video-studio.tsx) |
+| **Render Cloud (Path B)** | Models a 4K workflow and its 300 GPU-second daily budget. Exports a Hugging Face Space bundle for GPU-assisted voiceover, banners, and captions, with Remotion and FFmpeg render steps. The app tracks progress through a time-based job simulation. | [Render worker](src/lib/shipos/render-worker.ts) · [Deployment bundle](src/lib/shipos/hf-bundle.ts) |
+| **Competitor Radar** | Bundled November 8 snapshot of 15 repo-to-video tools, five categories, an 11-capability matrix, four patterns, and six roadmap opportunities. | [Competitor data](src/lib/shipos/competitors.ts) |
+| **Model Radar** | Browsable bundled catalog of open and free model options, with capability filters. | [Model data](src/lib/shipos/hf-models.ts) |
+| **PRO** | Demo tier for the 4K render flow, audit schedule records, team seats, and API-key management for `/api/v1/audit`. | [PRO API](src/app/api/pro/route.ts) · [Public audit API](src/app/api/v1/audit/route.ts) |
+| **Evidence engine (P0)** | Builds an Engineering Index quality profile (proposed weights, no silent points), GitHub security and workflow intelligence, and acceptance gates G0, G6, and G7. Untested gates stay `NOT_VERIFIED`. | [Evidence engine](src/lib/shipos/evidence-engine/) · [CLI](scripts/evidence.mjs) · [API](src/app/api/v1/evidence/route.ts) |
+
+### Publishing media
+
+See the [terminal GIF source](docs/media/workbench-demo.tape), [static banner](docs/media/shipos-readme-banner.png), [nine-second teaser](docs/media/repo-teaser.mp4), and [teaser captions](docs/media/repo-teaser.vtt). The three-minute [Recordly production guide](docs/demo-recording.md) includes the shot list, narration, and export settings.
+
+## Repository launch kit
+
+Open [`/repo-kit`](http://localhost:3000/repo-kit) on the running app and paste a public GitHub repository. The launch kit uses GitHub metadata, the recursive tree, and selected public source files to produce README, demo plans, marketing, slides, and YouTube copy. The spec shows the files behind each inferred command. Demo plans offer 60, 90, and 180 seconds. Use the [recording guide](docs/demo-recording.md) to turn a plan into a captured video. The kit previews and downloads drafts for review before publication.
+
+## Quick start
+
+[Open the hosted Workbench](https://codesbyfebin.github.io/Ship-Repo-OS/) for browser audits, launch kits, utilities, and media. The local setup below runs the full Next.js app and its server-backed modes.
+
+Use Git, Node.js 24, and Bun 1.3.4, matching [CI](.github/workflows/ci.yml). The CLI media commands also require FFmpeg with librsvg and libx264.
 
 ```bash
-# 1. install (bun recommended; npm/pnpm work too)
-bun install
+git clone https://github.com/CodesbyFebin/Ship-Repo-OS.git
+cd Ship-Repo-OS
 
-# 2. configure
-cp .env.example .env          # SQLite DATABASE_URL — no other setup needed
-
-# 3. create the database
+bun install --frozen-lockfile
+cp .env.example .env
+mkdir -p prisma/db && touch prisma/db/custom.db
 bun run db:push
-
-# 4. run
-bun run dev                   # http://localhost:3000
+bun run dev
 ```
 
-Production build: `bun run build && bun run start`.
+Open <http://localhost:3000> and select **GitHub Workbench**. To use it from the terminal, run `node scripts/workbench.mjs --help` or `bun run workbench --help`.
 
----
+### Usage examples
+
+```bash
+# Audit a local checkout, then generate a launch pack for review.
+node scripts/workbench.mjs audit .
+node scripts/workbench.mjs pack --repo CodesbyFebin/Ship-Repo-OS --against . --out ./local-launch-pack
+
+# Try one of the 30 utilities.
+node scripts/workbench.mjs tool semver-bump --input "1.1.0 minor"
+# 1.2.0
+```
+
+See the [Workbench guide](docs/workbench.md) for evidence inputs, score calculation, exports, and media commands.
+
+## Environment variables
+
+| Variable | Use | Required |
+| --- | --- | --- |
+| `DATABASE_URL` | Prisma SQLite database. The sample value is `file:./db/custom.db`. Use an absolute SQLite path for standalone deployment. | For the server |
+| `GITHUB_TOKEN` | Optional token used by the [GitHub scraper](src/lib/shipos/scrape.ts) for authenticated API requests. Keep it server-side. | No |
+| `OPENAI_API_KEY` | Listed as an optional example in `.env.example`. The current [LLM bridge](src/lib/shipos/llm.ts) initializes the ZAI SDK. | No |
+| `SHIPOS_ADMIN_TOKEN` | Protects `/api/apikeys`. Requests must send the token as `x-shipos-admin-token` or `Authorization: Bearer <token>`. If unset, those routes return 503. | To manage API keys |
+| `SHIPOS_EVIDENCE_HMAC_KEY` | Optional HMAC key used to sign evidence receipts. Receipts still include a content hash when this is unset. | No |
+
+### Troubleshooting
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| `command not found: bun` | Bun is unavailable | Install the CI-pinned version and rerun setup. |
+| Install returns `EACCES` | A global install needs elevated privileges | Run the project scripts with a user-local Bun installation. |
+| Startup reports a missing variable or SQLite file | Local configuration or database setup is incomplete | Copy `.env.example`, create the default SQLite path, and run `bun run db:push`. |
+| CI fails while the local run passes | Runtime or dependency drift | Match the [CI versions and commands](.github/workflows/ci.yml) and use a frozen install. |
+| Port 3000 is in use | Another process is listening | Stop that process or run `bunx next dev -p 3001`. |
 
 ## Architecture
 
-```
-src/
-├── app/
-│   ├── page.tsx                 # mode rail + view router (9 modes)
-│   └── api/
-│       ├── ship/                # POST — full package pipeline (fire-and-forget job)
-│       ├── projects/            # GET list · GET/DELETE [id] — ship logs
-│       ├── audit/               # POST audit · GET/DELETE [id] · offline file-list mode
-│       ├── optimize/            # POST optimizer · GET/DELETE [id]
-│       ├── demo/                # POST demo maker · GET/DELETE [id]
-│       ├── render/              # POST render cloud · GET/DELETE [id]
-│       ├── upgrade/             # POST README upgrader
-│       ├── pro/                 # PRO license state (demo checkout)
-│       ├── scheduled/           # scheduled auto-audits (PRO)
-│       ├── team/ · apikeys/     # team seats + public API keys (PRO)
-│       ├── feedback/            # per-fix "was this helpful?"
-│       └── v1/audit/            # public API (PRO TEAM, key-gated)
-├── lib/shipos/                  # the engines
-│   ├── ingest.ts / scrape.ts    # repo ingestion: retry + snapshot fallback, never masks 404
-│   ├── audit.ts / repo-audit.ts # 50-check deterministic audit engine
-│   ├── fixes.ts / generators.ts # ranked fixes with full code + artifact forges
-│   ├── optimizer.ts             # SEO/AEO/GEO scoring + 54-point pack (LLM + fallback)
-│   ├── story-engine.ts          # scene schema (VideoScript contract)
-│   ├── demo-engine.ts / demo-runner.ts  # 5-min demo film builder
-│   ├── render-worker.ts / hf-bundle.ts  # Path B worker + ZIP bundle
-│   ├── cinema-canvas.ts         # Path A canvas renderer
-│   └── competitors.ts           # radar data (15 tools · 5 categories · 4 patterns)
-└── ui/                          # design-system kit (Material-3-flavoured, dark first)
+```mermaid
+flowchart TD
+  UI["React / Next.js app"] --> API["Job APIs"]
+  UI --> Local["Offline Workbench"]
+  API --> Ingest["GitHub ingestion"]
+  Ingest --> Audit["Audit and claim verification"]
+  Audit --> Pack["Launch artifacts"]
+  Audit --> Demo["Demo schema"]
+  Demo --> Render["WebM or render bundle"]
+  API --> ORM["Prisma / SQLite"]
 ```
 
-### The zero-lies loop
+Live ingestion retries transient failures with exponential backoff. When ingestion fails and a previous snapshot is available, ShipOS labels that evidence as a snapshot. A GitHub 404 is returned as a repository error. The full package uses the resulting evidence to build its claim ledger and exports.
 
-Ingestion crawls the live repo (with transient-failure retry + exponential backoff). Every generated claim is cross-checked against the captured facts, and only *verified* claims make it into artifacts. If live ingestion fails, the last good snapshot from the database is used and labeled (`source: snapshot`) — real 404s are never masked.
+The audits run deterministically. LLM-assisted demo scripts and the optimization pack can fall back to templates when the LLM is unavailable.
 
-### Deterministic, always-lands engines
+### Design notes
 
-Every LLM-powered step has a deterministic template fallback: the audit is pure code, the demo script builds from repo facts alone, the optimizer's 54-point pack ships even with the LLM offline. The app never shows a dead end.
+- **TypeScript-first.** Use the shared contracts and let the type checker catch interface drift.
+- **Locked dependencies.** Use the committed Bun lockfile for repeatable installs.
+- **Typed storage.** Use the [Prisma schema](prisma/schema.prisma) for data-model changes and document how to apply them.
+- **Tests and CI.** Use the regression tests and workflow when changing behavior or diagnosing a build.
 
----
+## Project structure
 
-## API Examples
+| Path | Role |
+| --- | --- |
+| [`src/app/`](src/app/) | App Router pages and API routes for shipping, projects, audit, optimization, demos, render jobs, upgrades, PRO, schedules, teams, API keys, and feedback. |
+| [`src/lib/shipos/`](src/lib/shipos/) | Repository ingestion, scoring, fixes, generators, provenance, optimizer, demo engines, render worker, and radar catalogs. |
+| [`src/lib/shipos/workbench/`](src/lib/shipos/workbench/) | Evidence checks, launch pack, and utilities shared by the app and CLI. |
+| [`src/components/shipos/`](src/components/shipos/) · [`src/ui/`](src/ui/) | Mode interfaces and the dark-first Material 3-inspired component kit. |
+| [`prisma/`](prisma/) · [`scripts/`](scripts/) · [`tests/`](tests/) | SQLite schema, CLI, and regression tests. |
+| [`docs/`](docs/) · [`public/`](public/) · [`examples/websocket/`](examples/websocket/) · [`mini-services/`](mini-services/) | Guides, media, static assets, a WebSocket example, and a reserved service directory. |
+| [`Caddyfile`](Caddyfile) · [`package.json`](package.json) · [`bun.lock`](bun.lock) | Reverse-proxy example, package manifest, and dependency lockfile. |
+
+## Tech stack
+
+| Area | Technology |
+| --- | --- |
+| Application | Next.js 16.4.6 App Router, React 19, TypeScript 5, and JavaScript |
+| UI and client state | Tailwind CSS 4, Radix UI, TanStack Query, Framer Motion, and the local component kit |
+| Data and validation | Prisma 6, SQLite, and Zod 4 |
+| Development and CI | Node.js 24, Bun 1.3.4, ESLint, Node test runner, and GitHub Actions |
+| Media and exports | Canvas, MediaRecorder, JSZip, FFmpeg, and the Remotion-based render bundle |
+
+## Available scripts
+
+Run each script as `bun run <script>`. See [package.json](package.json) for its exact definition.
+
+| Script | Command or purpose |
+| --- | --- |
+| `dev` | `next dev -p 3000` |
+| `build` | Runs `next build` and copies static assets into the standalone bundle. |
+| `start` | `node .next/standalone/server.js` |
+| `test` | `node --test tests/*.test.mjs` |
+| `test:coverage` | Runs the regression tests and reports coverage for the shared Workbench modules. |
+| `audit` | Runs Bun’s dependency audit for high and critical advisories. |
+| `typecheck` | `tsc --noEmit` |
+| `lint` | `eslint .` |
+| `lint:workbench` | ESLint for the Workbench UI, shared modules, and CLI scripts. |
+| `db:push` | `prisma db push` |
+| `db:generate` | `prisma generate` |
+| `db:migrate` | `prisma migrate dev` |
+| `db:reset` | `prisma migrate reset`. This resets the configured database. |
+| `workbench` | `node scripts/workbench.mjs` |
+| `evidence` | `node scripts/evidence.mjs` |
+
+## API examples
 
 ```bash
-# full package
-curl -X POST localhost:3000/api/ship \
+# Full package
+curl -X POST http://localhost:3000/api/ship \
   -H 'content-type: application/json' \
-  -d '{"repoUrl": "https://github.com/honojs/hono", "preset": "meta-hackathon"}'
+  -d '{"repoUrl":"https://github.com/honojs/hono","preset":"meta-hackathon"}'
 
-# full repo audit
-curl -X POST localhost:3000/api/audit \
+# Full repo audit
+curl -X POST http://localhost:3000/api/audit \
   -H 'content-type: application/json' \
-  -d '{"repoUrl": "https://github.com/honojs/hono", "strictness": "balanced"}'
+  -d '{"repoUrl":"https://github.com/honojs/hono","strictness":"balanced"}'
 
-# 5-minute demo film
-curl -X POST localhost:3000/api/demo \
+# Five-minute demo film
+curl -X POST http://localhost:3000/api/demo \
   -H 'content-type: application/json' \
-  -d '{"repoUrl": "https://github.com/honojs/hono", "targetSeconds": 300, "style": "launch"}'
+  -d '{"repoUrl":"https://github.com/honojs/hono","targetSeconds":300,"style":"launch"}'
 
-# optimization pack
-curl -X POST localhost:3000/api/optimize \
+# Optimization pack
+curl -X POST http://localhost:3000/api/optimize \
   -H 'content-type: application/json' \
-  -d '{"repoUrl": "https://github.com/honojs/hono"}'
+  -d '{"repoUrl":"https://github.com/honojs/hono"}'
+
+# Evidence engine (quality profile, optional URL fetches, artifact hashes, receipt)
+curl -X POST http://localhost:3000/api/v1/evidence \
+  -H 'content-type: application/json' \
+  -d '{"action":"profile","snapshot":{"files":{"README.md":"# Example"}}}'
 ```
 
-Jobs are fire-and-forget: POST returns `{ ok, id }`, then poll `GET /api/<engine>/:id` for `status` / `stage` progress.
+Evaluate a local checkout with `node scripts/evidence.mjs suite --root .`. Gate G0 also accepts `--repo-url` and `--live-url`. Artifact verification is `node scripts/evidence.mjs g6 --sums SHA256SUMS --dir ./dist`.
 
----
+Job creation returns `{ ok, id }`. Poll `GET /api/projects/:id` for a full package. For the other examples, poll `GET /api/audit/:id`, `GET /api/demo/:id`, or `GET /api/optimize/:id` and read `status` and `stage`. Download a finished full package at `GET /api/projects/:id/export`.
 
-## Running your own audit
-
-The Full Repo Auditor is deterministic, so you can run it headless against any
-checkout — no GitHub token, no database, no network:
+`/api/v1/audit` accepts `x-api-key: skos_...`. Managing those keys requires `SHIPOS_ADMIN_TOKEN`:
 
 ```bash
-bun run audit:local .                 # balanced (default)
-bun run audit:local ../my-repo strict # lenient | balanced | strict
-bun run audit:local . balanced --json audit.json
+# List masked keys
+curl http://localhost:3000/api/apikeys -H "x-shipos-admin-token: $SHIPOS_ADMIN_TOKEN"
+
+# Create a key (the full secret is returned only in this response)
+curl -X POST http://localhost:3000/api/apikeys   -H "x-shipos-admin-token: $SHIPOS_ADMIN_TOKEN"   -H "content-type: application/json"   -d '{"label":"ci-bot"}'
 ```
 
-It prints the same 0–100 score, per-check failures and ranked fixes that the
-UI shows, then writes the full report as JSON when you pass `--json`.
+After pulling this schema change, run `bun run db:push`. If a previous database still has plaintext keys, run `node scripts/migrate-apikeys.mjs` (or let `/api/v1/audit` hash a legacy key on first successful use).
 
-## Troubleshooting & FAQ
-
-**`bun run db:push` fails with "Environment variable not found: DATABASE_URL".**
-Copy the example env file first: `cp .env.example .env`. SQLite needs nothing
-beyond that one line.
-
-**The audit says "no CI workflows" but I added one.**
-The auditor reads `.github/workflows/*.yml` at the repository root. A workflow
-inside a nested folder, or a `.yaml` file added after the audit snapshot was
-taken, will not be picked up — re-run the audit.
-
-**A check looks wrong: the Dockerfile hardening check fails on a hardened file.**
-Known limitation: that check only looks for the *presence* of a `Dockerfile`
-and cannot read its contents, so it reports a risk rather than a verdict. Treat
-it as "review this file", not as a scoring error.
-
-**Scores differ between runs.**
-They should not: the engine is pure and the rubric is fixed. If the score moves,
-the inputs moved — a repo's README, workflow files or manifest changed between
-snapshots. Compare the `source` field: `snapshot` means live ingestion failed
-and the last good capture was scored.
-
-**Every LLM step is failing / the copy looks templated.**
-That is the deterministic fallback working as designed. Set `OPENAI_API_KEY` (or
-the configured provider) in `.env` to enable the LLM pass; nothing breaks
-without it.
-
-**The demo film renders black in Firefox.**
-Path A uses `MediaRecorder` on a canvas. Firefox needs `media.recorder` enabled
-and a tab in the foreground; use Path B (Render Cloud) or Chromium for 4K.
-
-**CI fails before the first step with `fatal: mismatched algorithms: client sha1; server sha256`.**
-This repository was created with Git's SHA-256 object format. GitHub's hosted runners
-still ship a SHA-1 `git`, so `actions/checkout` cannot clone the repo and every
-workflow dies in checkout — no change inside a workflow can fix it. The remedy is a
-SHA-1 repository: push this tree to a fresh repo (`gh repo create <name> --public
---source=. --push`) and the same workflows go green with no edits.
-
-**Where do I report a security issue?**
-Privately — see [SECURITY.md](SECURITY.md). Please do not open a public issue.
-
-## Tech Stack
-
-- **Next.js 16** (App Router) + **TypeScript 5** (strict)
-- **Tailwind CSS 4** + custom **Material-3-flavoured UI kit** (`src/ui`)
-- **Prisma ORM + SQLite** (12 models: projects, jobs, quota ledger, PRO state)
-- **bun** runtime; WebM via `MediaRecorder`, ZIP via `jszip`
-- LLM-enhanced copywriting with deterministic fallbacks
-
-## Scripts
+## Testing and continuous integration
 
 ```bash
-bun run dev        # dev server (port 3000)
-bun run lint       # eslint
-bun run db:push    # apply prisma schema
-bun run db:generate
-bun run build      # production build
-bun run start      # production server
+bun run test:coverage
+bun run lint:workbench
+bun run typecheck
+bun run audit
 ```
+
+The [Repository checks workflow](.github/workflows/ci.yml) runs on pushes and pull requests and supports manual runs. It installs locked dependencies, generates the Prisma client, tests and lints Workbench, checks types, and builds the standalone app on Node.js 22 and 24. A container smoke test exercises a fresh SQLite volume. The dependency audit is a separate command and can report advisories even when the build passes. See [current runs](https://github.com/CodesbyFebin/Ship-Repo-OS/actions/workflows/ci.yml) and the [release review](docs/release-review.md) for the original verification and lint scope.
+
+## Deployment
+
+Run `bun run build && bun run start` for the standalone Node.js build. Set the same absolute `DATABASE_URL` during schema setup and at runtime, and use a writable persistent volume for SQLite. The included [Caddyfile](Caddyfile) is a reverse-proxy example. For the 4K render workflow, use the separate export from Render Cloud.
+
+For a local container deployment, run `docker compose up --build --wait`. Compose applies the Prisma schema in a one-time initialization service, stores SQLite in a named volume, and publishes the app on `127.0.0.1:3000`. Stop it with `docker compose down` to keep the data volume.
+
+To publish a GitHub release, dispatch the [release workflow](.github/workflows/release.yml) against an existing stable `vX.Y.Z` tag that matches `package.json`.
+
+## Security
+
+Run the server as a trusted single-instance demo. The shared job, project, and demo license APIs require an authentication and authorization layer for public multi-tenant use. `/api/apikeys` is an exception: it requires `SHIPOS_ADMIN_TOKEN` and never lists full key material. Keep live credentials out of source control and report vulnerabilities privately using the [security policy](SECURITY.md).
+
+## Repository audit
+
+At `5447fa1`, the local Workbench audit scored **83/100**. It found **33 passing, 0 failing, and 7 unverified checks** using checkout evidence. Review the [audit notes](docs/readme-upgrade-audit.md) for the gaps and reproduction command.
+
+## Proof ledger
+
+This table is also the citable facts index for the project. Sources point to the implementation or repository records.
+
+| Claim | Evidence |
+| --- | --- |
+| The project uses TypeScript, React, Next.js, and Prisma. | [Manifest](package.json) · [TypeScript configuration](tsconfig.json) · [Prisma schema](prisma/schema.prisma) |
+| Workbench provides 40 checks, 30 launch assets, and 30 utilities. | [Checks](src/lib/shipos/workbench/checks.mjs) · [Assets](src/lib/shipos/workbench/pack.mjs) · [Utilities](src/lib/shipos/workbench/tools.mjs) · [Catalog tests](tests/workbench.test.mjs) |
+| The repository auditor scores 0–100 and provides ranked fixes. | [Audit rules](src/lib/shipos/repo-audit.ts) · [Fix library](src/lib/shipos/fixes.ts) |
+| The full package includes an evidence ledger. | [Provenance verifier](src/lib/shipos/provenance.ts) · [Package pipeline](src/lib/shipos/pipeline.ts) |
+| Demo Maker prepares voiceover scripts and film scenes. | [Demo engine](src/lib/shipos/demo-engine.ts) · [Demo runner](src/lib/shipos/demo-runner.ts) |
+| The optimization pack provides SEO, AEO, and GEO guidance. | [Optimizer](src/lib/shipos/optimizer.ts) · [Catalog](src/lib/shipos/optimize-catalog.ts) |
+| The repository has CI, automated tests, and an MIT license. | [Workflow](.github/workflows/ci.yml) · [Tests](tests/) · [License](LICENSE) |
+| The repository is public and has a traceable development history. | [Repository](https://github.com/CodesbyFebin/Ship-Repo-OS) · [Snapshot commit](https://github.com/CodesbyFebin/Ship-Repo-OS/commit/724a8c752d1555a4cdca7be2f0f75cc9b061a6d9) |
+
+<details>
+<summary>Audit trail and claim limits</summary>
+
+The attached snapshot described its own generated claims as verified. This merged README links directly to the relevant source. It treats star and fork counts as a dated snapshot, uses live badges for current values, and describes 4K rendering as an exportable workflow with an in-app simulation. It also keeps repository readiness scores separate from optimizer drafts and omits the unsupported claim that the codebase reads every environment variable listed in the example.
+
+</details>
+
+## Roadmap
+
+See the [Competitor Radar](src/lib/shipos/competitors.ts) for product opportunities and the [release review](docs/release-review.md) for the remaining verification and deployment work identified in ShipOS 1.1. Track proposed milestones in [GitHub Issues](https://github.com/CodesbyFebin/Ship-Repo-OS/issues).
+
+## FAQ
+
+<details>
+<summary>What can I run without the server?</summary>
+
+Run the Workbench CLI on a local Git checkout for audits, launch packs, and utilities. The media command needs FFmpeg. Open the web app to use Video Studio or the server-backed modes.
+
+</details>
+
+<details>
+<summary>Is ShipOS free?</summary>
+
+The source is available under the MIT License. Browser WebM export and the offline tools run locally. Third-party rendering, model services, or hosting are subject to their own terms and quotas. The PRO checkout in this repository is a demo.
+
+</details>
+
+<details>
+<summary>How do I verify the figures in this README?</summary>
+
+Use the Proof Ledger for code and capability claims, the badges and GitHub Actions for live signals, and the audit notes for the local baseline.
+
+</details>
+
+## Support and community
+
+See [SUPPORT.md](SUPPORT.md) for help. [Open an issue](https://github.com/CodesbyFebin/Ship-Repo-OS/issues/new) with reproduction steps and versions for a bug, or explain the problem and desired outcome for a feature request. Use the private reporting route described in [SECURITY.md](SECURITY.md) for vulnerabilities.
 
 ## Contributing
 
-Contributions are welcome — read [CONTRIBUTING.md](CONTRIBUTING.md) for the
-setup, the house rules (deterministic fallbacks, a fix for every check) and the
-PR checklist. Long-form design notes live in
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Fork the repository, create a branch such as `feat/your-feature`, and run the relevant checks. Use descriptive commit subjects such as `feat:`, `fix:`, or `docs:`, and include verification results when you [open a pull request](https://github.com/CodesbyFebin/Ship-Repo-OS/compare). See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for release notes and the [GitHub commit history](https://github.com/CodesbyFebin/Ship-Repo-OS/commits/main/) for changes after the latest changelog entry.
+
+## Acknowledgments
+
+Thanks to the [project contributors](https://github.com/CodesbyFebin/Ship-Repo-OS/graphs/contributors) and Dependabot for the dependency updates recorded in the project history.
+
+## Star history
+
+[![Star history chart](https://api.star-history.com/svg?repos=CodesbyFebin/Ship-Repo-OS&type=Date)](https://github.com/CodesbyFebin/Ship-Repo-OS/stargazers)
+
+[Star the repository](https://github.com/CodesbyFebin/Ship-Repo-OS/stargazers) · [Fork](https://github.com/CodesbyFebin/Ship-Repo-OS/fork)
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+MIT. See [LICENSE](LICENSE).

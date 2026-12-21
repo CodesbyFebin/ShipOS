@@ -2,7 +2,7 @@
 // ShipOS — Demo Maker engine, shared half (client-safe: no SDK imports).
 // ("the /brag answer, long-form").
 // repo URL + optional audit → a cinematic demo VideoScript: 10 scenes / ~300s,
-// 7 scenes / ~150s, or 4 scenes / ~60s. Deterministic template first, LLM
+// 8 scenes / 180s, 7 scenes / ~150s, or 4 scenes / ~60s. Deterministic template first, LLM
 // voiceover enhancement second — the demo never breaks.
 // Same VideoScene contract as the Story Engine, so the canvas player, the
 // SchemaEditor, the WebM recorder and the Render Cloud all speak it.
@@ -22,11 +22,12 @@ export const DEMO_STYLES: { id: DemoStyle; label: string; hint: string }[] = [
   { id: "product", label: "Product", hint: "customer-facing — benefits + quickstart" },
 ];
 
-export type DemoTarget = 60 | 150 | 300;
+export type DemoTarget = 60 | 150 | 180 | 300;
 
 export const DEMO_TARGETS: { seconds: DemoTarget; label: string; scenes: number }[] = [
   { seconds: 60, label: "60s · teaser", scenes: 4 },
   { seconds: 150, label: "150s · mid cut", scenes: 7 },
+  { seconds: 180, label: "180s · three-minute demo", scenes: 8 },
   { seconds: 300, label: "300s · full demo", scenes: 10 },
 ];
 
@@ -53,12 +54,12 @@ function fmtNum(n: number): string {
 }
 
 export function installCommand(repo: RepoData): string {
-  const pm = repo.detected.packageManager;
-  if (pm === "pnpm") return "pnpm install && pnpm dev";
-  if (pm === "yarn") return "yarn && yarn dev";
-  if (pm === "bun") return "bun install && bun dev";
-  if (pm === "npm") return "npm install && npm run dev";
-  if (repo.manifest) return "npm install && npm run dev";
+  const pm = repo.detected.packageManager ?? (repo.manifest ? "npm" : null);
+  if (pm === "pnpm" || pm === "yarn" || pm === "bun" || pm === "npm") {
+    const script = ["dev", "start", "serve"].find((name) => repo.detected.scripts?.[name] || repo.manifest?.scripts?.[name]);
+    const install = `${pm} install`;
+    return script ? `${install} && ${pm} run ${script}` : install;
+  }
   if (repo.rootFiles.some((f) => /^cargo\.toml$/i.test(f))) return "cargo run";
   if (repo.rootFiles.some((f) => /^go\.mod$/i.test(f))) return "go run .";
   if (repo.rootFiles.some((f) => /^pyproject\.toml$/i.test(f))) return "pip install -e .";
@@ -126,7 +127,7 @@ const TEMPLATES: SceneTemplate[] = [
         `${c.name}.`,
         c.repo.description ? `In one line: ${c.repo.description.replace(/\.$/, "")}.` : `A ${c.repo.detected.language} project built in the open.`,
         HOOK_LINE[c.style],
-        `${fmtNum(c.repo.stars)} stars say it lands. This film shows why — in ${Math.round(dur)} seconds.`,
+        `This cut shows the project’s purpose and what the repository documents.`,
       ],
       onScreen: [c.repo.detected.language, c.repo.license?.spdx ?? "unlicensed", `${fmtNum(c.repo.stars)} stars`],
     }),
@@ -312,7 +313,7 @@ export function buildDemoScript(
   audit: RepoAudit | null,
   opts: { targetSeconds: DemoTarget; style: DemoStyle },
 ): VideoScript {
-  const target = DEMO_TARGETS.find((t) => t.seconds === opts.targetSeconds) ?? DEMO_TARGETS[2];
+  const target = DEMO_TARGETS.find((t) => t.seconds === opts.targetSeconds) ?? DEMO_TARGETS.at(-1)!;
   const ctx: SceneCtx = {
     name: `${repo.owner}/${repo.repo}`,
     repo,
@@ -323,10 +324,15 @@ export function buildDemoScript(
 
   const pool = TEMPLATES.filter((t) => !t.needsAudit || audit);
   const count = Math.min(target.scenes, pool.length);
-  const chosen = pool.slice(0, count);
+  const isThreeMinuteCut = target.seconds === 180;
+  const chosen = isThreeMinuteCut ? [...pool.slice(0, count - 1), pool.at(-1)!] : pool.slice(0, count);
+  let elapsed = 0;
 
   const scenes: VideoScene[] = chosen.map((t, i) => {
-    const dur = sceneDuration(opts.targetSeconds, count, i);
+    const dur = isThreeMinuteCut && i === count - 1
+      ? target.seconds - elapsed
+      : sceneDuration(target.seconds, count, i);
+    elapsed += dur;
     const built = t.build(ctx, dur);
     // Trim or pad VO lines to fit the scene duration honestly.
     const want = voCount(dur);

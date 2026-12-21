@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // ShipOS — Full Repo Optimization Engine pipeline.
 //   ingest → detect 54 signals → score SEO/AEO/GEO (before) → generate pack
-//   (LLM with deterministic template fallback) → re-score (after = 100/100)
+//   (LLM with deterministic template fallback) → assemble a review checklist
 //   → persist. Fire-and-forget like the auditor; the client polls the API.
 // ─────────────────────────────────────────────────────────────────────────────
 import { z } from "zod";
@@ -11,7 +11,6 @@ import { fetchRaw } from "./scrape";
 import { chatJson } from "./llm";
 import { OPTIMIZE_CATALOG, detectAll, scoreDimension, type DetectContext, type OptimizeScan } from "./optimize-catalog";
 import {
-  ARTIFACT_LABELS,
   CopyPackSchema,
   FilePackSchema,
   PackSchema,
@@ -19,6 +18,8 @@ import {
   type ChecklistEntry,
   type DimensionBreakdown,
   type ItemSignal,
+  type CatalogItem,
+  optimizationGuidance,
   type OptimizationPack,
 } from "./optimize-types";
 import type { RepoData } from "./types";
@@ -379,16 +380,10 @@ ${repo.homepage ? `\nSitemap: ${repo.homepage.replace(/\/$/, "")}/sitemap.xml\n`
 
 // ── Checklist assembly ───────────────────────────────────────────────────────
 
-function buildChecklist(signals: Map<string, ItemSignal>, catalog: { id: string; category: import("./optimize-types").OptimizationCategory; dimension: import("./optimize-types").OptimizeDimension; title: string; why: string; applies: string; artifact?: keyof typeof ARTIFACT_LABELS }[]): ChecklistEntry[] {
+function buildChecklist(signals: Map<string, ItemSignal>, catalog: CatalogItem[]): ChecklistEntry[] {
   return catalog.map((item) => {
     const before = signals.get(item.id) ?? { pass: false, detail: "not scanned" };
-    const after: ItemSignal = {
-      pass: true,
-      detail: item.artifact
-        ? `covered by the pack → ${ARTIFACT_LABELS[item.artifact]}`
-        : item.applies,
-    };
-    return { item, before, after };
+    return { item, before, after: optimizationGuidance(item, before) };
   });
 }
 
@@ -425,12 +420,11 @@ export async function runOptimizeJob(jobId: string, repoUrl: string): Promise<vo
 
     await touch({ stage: "auditing" });
     const checklist = buildChecklist(signals, OPTIMIZE_CATALOG);
-    const after: DimensionBreakdown = { seo: 100, aeo: 100, geo: 100 };
 
     await touch({
       status: "ready",
       stage: "done",
-      afterJson: JSON.stringify(after),
+      afterJson: null,
       artifactsJson: JSON.stringify(pack),
       checklistJson: JSON.stringify(checklist),
       packSource,

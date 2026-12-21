@@ -116,9 +116,13 @@ model ScheduledAudit {
 }
 
 /// Public API keys (PRO TEAM feature) for /api/v1/audit.
+/// `key` stores the SHA-256 hex digest of the secret. Prefix and last 4 are
+/// display-only; the full secret is returned once, at creation.
 model ApiKey {
   id         String   @id @default(cuid())
   key        String   @unique
+  keyPrefix  String   @default("")
+  keyLast4   String   @default("")
   label      String
   usageCount Int      @default(0)
   lastUsedAt DateTime?
@@ -198,9 +202,9 @@ model OptimizeJob {
   stage         String   @default("queued")
   error         String?
   beforeJson    String?  // { seo, aeo, geo, overall } before-scores + per-item signal details
-  afterJson     String?  // after-scores (100/100/100 once the pack is applied)
+  afterJson     String?  // legacy projected score field; current jobs leave this empty
   artifactsJson String?  // description · topics · agentsTxt · llmsTxt · faq · jsonLd · robotsAi · keywords · social · meta
-  checklistJson String?  // all 54 catalog items with before/after state + fix text
+  checklistJson String?  // all 54 catalog items with observed evidence and guidance
   repoMetaJson  String?  // snapshot of the ingested repo metadata
   packSource    String   @default("llm") // llm | fallback (template generator)
   createdAt     DateTime @default(now())

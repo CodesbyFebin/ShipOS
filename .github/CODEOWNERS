@@ -1,11 +1,2 @@
-# CODEOWNERS — who reviews what. Paths use gitignore-style patterns.
-# Maintained by @CodesbyFebin. Add teammates or teams here as the project grows.
-
-# Default owner for everything
-*                       @CodesbyFebin
-
-# CI, security and release plumbing need the owner's sign-off
-/.github/               @CodesbyFebin
-/Dockerfile             @CodesbyFebin
-/docker-compose.yml     @CodesbyFebin
-/prisma/                @CodesbyFebin
+# Default owner. GitHub confirms repository admin access for this account.
+* @CodesbyFebin

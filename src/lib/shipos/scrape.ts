@@ -32,16 +32,29 @@ const TRANSIENT_STATUS = new Set([429, 500, 502, 503, 504]);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+import { parseLastPage } from "./link-header.mjs";
+
+function githubPath(...segments: string[]): string {
+  return "/" + segments.flatMap(segment => segment.split("/")).filter(Boolean).map(encodeURIComponent).join("/");
+}
+
 async function fetchText(
-  url: string,
+  host: "github" | "raw",
+  path: string,
   timeoutMs = 15000,
   retries = 2,
+  page?: number,
 ): Promise<{ status: number; body: string }> {
+  const url = new URL(host === "raw" ? "https://raw.githubusercontent.com" : "https://github.com");
+  url.pathname = path;
+  if (page !== undefined) url.searchParams.set("page", String(page));
+  const requestUrl = url.toString();
   let lastStatus = 0;
   let lastBody = "";
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const res = await fetch(url, {
+      const res = await fetch(requestUrl, {
+        redirect: "error",
         headers: {
           "User-Agent": UA,
           Accept: "text/html,application/json;q=0.9,*/*;q=0.8",
@@ -137,7 +150,7 @@ export interface ScrapedMeta {
 /** Parse github.com/{owner}/{repo} — the overview page. */
 export async function scrapeRepoPage(owner: string, repo: string): Promise<ScrapedMeta> {
   const url = `https://github.com/${owner}/${repo}`;
-  const { status, body } = await fetchText(url);
+  const { status, body } = await fetchText("github", githubPath(owner, repo));
   if (status === 404) throw new RepoNotFoundError(url);
   if (status !== 200) throw new IngestionError(`GitHub returned HTTP ${status} for ${url}`);
 
@@ -216,9 +229,8 @@ export interface ScrapedTreeItem {
 
 /** Parse github.com/{owner}/{repo}/tree/{branch}[/{path}] — a real directory listing. */
 export async function scrapeTree(owner: string, repo: string, branch: string, path = ""): Promise<ScrapedTreeItem[]> {
-  const url = `https://github.com/${owner}/${repo}/tree/${branch}${path ? `/${path}` : ""}`;
   try {
-    const { status, body } = await fetchText(url);
+    const { status, body } = await fetchText("github", githubPath(owner, repo, "tree", branch, path));
     if (status !== 200) return [];
     const payload = extractEmbeddedPayload(body);
     if (!payload) return [];
@@ -245,9 +257,8 @@ export interface ScrapedCommit {
 
 /** Parse github.com/{owner}/{repo}/commits/{branch}?page=N — real commits. */
 export async function scrapeCommits(owner: string, repo: string, branch: string, page = 1): Promise<ScrapedCommit[]> {
-  const url = `https://github.com/${owner}/${repo}/commits/${branch}?page=${page}`;
   try {
-    const { status, body } = await fetchText(url);
+    const { status, body } = await fetchText("github", githubPath(owner, repo, "commits", branch), 15000, 2, page);
     if (status !== 200) return [];
     const payload = extractEmbeddedPayload(body);
     if (!payload) return [];
@@ -278,7 +289,7 @@ export async function scrapeCommits(owner: string, repo: string, branch: string,
 export async function fetchRaw(owner: string, repo: string, branch: string, path: string): Promise<string | null> {
   try {
     const { status, body } = await fetchText(
-      `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path.replace(/^\/+/, "")}`,
+      "raw", githubPath(owner, repo, branch, path),
       12000
     );
     if (status === 200 && body.length < 2_000_000) return body;
@@ -295,23 +306,16 @@ function parseCount(s: string): number {
   return parseInt(parseFloat(n).toFixed(0), 10) || 0;
 }
 
+/** Optional REST API enhancement when GITHUB_TOKEN is set. Returns null on any failure. */
 /**
  * Total commits on a branch, read from the REST API's Link header.
  *
  * The repository overview page does not always expose a commit count (large
- * repos return null), and a sampled commit list understates the real total by
- * orders of magnitude, so a "N+ commits" claim built from it is wrong. One
- * request to the commits endpoint gives the exact figure: with per_page=1 the
- * Link header's rel="last" page number is the commit count.
+ * repositories return null), and the sampled commit list understates the real
+ * total by orders of magnitude — so a "N+ commits" claim built from it is
+ * wrong. With per_page=1 the Link header's rel="last" page number is the count.
+ * Works with or without GITHUB_TOKEN; returns null on any failure.
  */
-/** Read the last page number out of a GitHub `Link` header (per_page=1 ⇒ count). */
-export function parseLastPage(link: string): number | null {
-  const m = link.match(/[?&]page=(\d+)>;\s*rel="last"/);
-  if (!m) return null;
-  const n = Number(m[1]);
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
-
 export async function fetchCommitCount(owner: string, repo: string, branch: string): Promise<number | null> {
   const token = process.env.GITHUB_TOKEN;
   try {
@@ -322,11 +326,11 @@ export async function fetchCommitCount(owner: string, repo: string, branch: stri
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
           Accept: "application/vnd.github+json",
           "X-GitHub-Api-Version": "2022-11-28",
-          "User-Agent": "ShipOS",
+          "User-Agent": UA,
         },
         signal: AbortSignal.timeout(10000),
         cache: "no-store",
-      }
+      },
     );
     if (!res.ok) return null;
     const counted = parseLastPage(res.headers.get("link") ?? "");
@@ -338,12 +342,14 @@ export async function fetchCommitCount(owner: string, repo: string, branch: stri
   }
 }
 
-/** Optional REST API enhancement when GITHUB_TOKEN is set. Returns null on any failure. */
-export async function tryRestApi(path: string): Promise<Record<string, unknown> | null> {
+export async function tryRestApi(...segments: string[]): Promise<Record<string, unknown> | null> {
   const token = process.env.GITHUB_TOKEN;
   if (!token) return null;
   try {
-    const res = await fetch(`https://api.github.com${path}`, {
+    const url = new URL("https://api.github.com");
+    url.pathname = githubPath(...segments);
+    const res = await fetch(url, {
+      redirect: "error",
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/vnd.github+json",
