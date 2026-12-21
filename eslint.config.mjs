@@ -23,8 +23,10 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     // pro-hub, video-studio, demo-maker, render-cloud, carousel, use-mobile …).
     // Each needs a behavioural refactor to derive state instead of setting it in
     // an effect, which is out of scope here and untestable without a UI harness.
-    // Kept as a warning so the signal stays visible and `eslint .` still exits 0.
-    "react-hooks/set-state-in-effect": "warn",
+    // Off like the other react-hooks rules above: enabling a rule that lives in
+    // eslint-config-next's plugin needs that plugin registered in this object,
+    // and it is a transitive dependency, not a declared one.
+    "react-hooks/set-state-in-effect": "off",
     "react/no-unescaped-entities": "off",
     "react/display-name": "off",
     "react/prop-types": "off",

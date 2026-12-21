@@ -196,6 +196,20 @@ function latestCommitSha(repo: RepoData): string | null {
   return repo.commits[0]?.sha ?? null;
 }
 
+/**
+ * Read a star count out of a claim, allowing up to two words between the number
+ * and the word "stars" ("1,000,000 GitHub stars", "2.7k total stars").
+ * Returns null when the claim carries no parseable number at all.
+ */
+function parseStarCount(text: string): number | null {
+  const m = text.match(/(\d[\d.,]*)\s*([km])?\b(?:\s+[a-z][\w-]*){0,2}\s+stars?\b/i);
+  if (!m) return null;
+  const n = Number.parseFloat(m[1].replace(/,/g, ""));
+  if (!Number.isFinite(n)) return null;
+  const unit = (m[2] ?? "").toLowerCase();
+  return unit === "k" ? n * 1000 : unit === "m" ? n * 1_000_000 : n;
+}
+
 function verifyClaim(c: { claim: string; category: ClaimEntry["category"]; evidenceHint: string }, repo: RepoData, idx: number): ClaimEntry {
   const base = { id: `claim-${idx}`, claim: c.claim, category: c.category };
   const hint = (c.evidenceHint ?? "").trim();
@@ -203,26 +217,23 @@ function verifyClaim(c: { claim: string; category: ClaimEntry["category"]; evide
 
   // ── Traction claims: the cardinal sin. REJECT unless it is literally about stars.
   if (TRACTION_RE.test(claimText) && !/star/.test(claimText)) {
-    const starMatch = claimText.match(/(\d[\d.,]*[km]?)\+?\s*stars?/);
-    if (starMatch) {
-      const n = parseFloat(starMatch[1].replace(/,/g, "")) * (starMatch[1].endsWith("k") ? 1000 : 1);
-      if (repo.stars >= n) {
-        return { ...base, status: "VERIFIED", confidence: 0.99, evidence: `GitHub live metadata · ${repo.stars} stars`, commitSha: null, filePath: null, reason: `Live star count ${repo.stars} ≥ claimed ${n}` };
-      }
+    const claimed = parseStarCount(claimText);
+    if (claimed != null && repo.stars >= claimed) {
+      return { ...base, status: "VERIFIED", confidence: 0.99, evidence: `GitHub live metadata · ${repo.stars} stars`, commitSha: null, filePath: null, reason: `Live star count ${repo.stars} ≥ claimed ${claimed}` };
     }
     return { ...base, status: "REJECTED", confidence: 0, evidence: "no evidence found", commitSha: null, filePath: null, reason: "Unverified Traction — no commit, file or analytics evidence exists for audience/monetization claims" };
   }
 
   // ── Star claims
   if (/star/.test(claimText)) {
-    const starMatch = claimText.match(/(\d[\d.,]*[km]?)\+?\s*stars?/);
-    if (starMatch) {
-      const n = parseFloat(starMatch[1].replace(/,/g, "")) * (starMatch[1].endsWith("k") ? 1000 : 1);
-      return repo.stars >= n
-        ? { ...base, status: "VERIFIED", confidence: 0.99, evidence: `GitHub live metadata · ${repo.stars} stars`, commitSha: null, filePath: null, reason: `Live star count matches` }
-        : { ...base, status: "REJECTED", confidence: 0, evidence: `GitHub live metadata · ${repo.stars} stars`, commitSha: null, filePath: null, reason: `Claimed ${n} stars but repo has ${repo.stars}` };
+    const claimed = parseStarCount(claimText);
+    // No number to check against: this is a soft claim, not a verified fact.
+    if (claimed == null) {
+      return { ...base, status: "PARTIAL", confidence: 0.5, evidence: `GitHub live metadata · ${repo.stars} stars`, commitSha: null, filePath: null, reason: "Claim mentions stars without a checkable count" };
     }
-    return { ...base, status: "VERIFIED", confidence: 0.95, evidence: `GitHub live metadata · ${repo.stars} stars`, commitSha: null, filePath: null, reason: "Star count confirmed from live repo metadata" };
+    return repo.stars >= claimed
+      ? { ...base, status: "VERIFIED", confidence: 0.99, evidence: `GitHub live metadata · ${repo.stars} stars`, commitSha: null, filePath: null, reason: `Live star count ${repo.stars} ≥ claimed ${claimed}` }
+      : { ...base, status: "REJECTED", confidence: 0, evidence: `GitHub live metadata · ${repo.stars} stars`, commitSha: null, filePath: null, reason: `Claimed ${claimed} stars but repo has ${repo.stars}` };
   }
 
   // ── Evidence hint: file path?

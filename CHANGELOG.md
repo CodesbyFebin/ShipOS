@@ -24,6 +24,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Vitest test suite (`tests/`) and `bun run audit:local <path>` — a headless
   runner for the Full Repo Auditor over a local checkout.
 
+### Fixed
+
+- **Claim verifier trusted unparseable star counts.** `parseStarCount` in
+  `provenance.ts` now reads a number with up to two words between it and
+  "stars" ("1,000,000 GitHub stars", "2.7k total stars"), understands `k` and
+  `m`, and rejects a count the repo does not have. Previously any claim
+  containing the word "star" whose number was not immediately adjacent to it
+  fell through to an unconditional `VERIFIED`, so "Has 1,000,000 GitHub stars"
+  passed on a 2,712-star repo. A star claim with no number at all is now
+  `PARTIAL`, not `VERIFIED`. Covered by `tests/provenance.test.ts`.
+
 ### Changed
 
 - `package.json` metadata completed: `keywords`, `license`, `author`,
