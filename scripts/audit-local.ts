@@ -94,7 +94,19 @@ const scan: AuditScan = {
   workflowContents: ciWorkflows
     .map((name) => ({ name, content: read(`.github/workflows/${name}`) ?? "" }))
     .filter((w) => w.content.length > 0),
-  raws: {},
+  // The engine probes these from the live repo; the local runner reads them from
+  // the tree so a local audit reaches the same verdict as a live one.
+  raws: Object.fromEntries(
+    (
+      [
+        ["Dockerfile", read("Dockerfile")],
+        ["Dockerfile", read("dockerfile")],
+        ["pyproject.toml", read("pyproject.toml")],
+        ["Cargo.toml", read("Cargo.toml")],
+        ["go.mod", read("go.mod")],
+      ] as [string, string | null][]
+    ).filter(([, v]) => v)
+  ),
 };
 
 const repo: RepoData = {
