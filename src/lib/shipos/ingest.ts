@@ -5,6 +5,7 @@ import type { RepoCommit, RepoData, CommitType, RepoManifest, DetectedStack, Rep
 import {
   scrapeRepoPage,
   scrapeTree,
+  fetchRootEntries,
   scrapeCommits,
   fetchRaw,
   tryRestApi,
@@ -395,7 +396,16 @@ async function ingestRepoLive(url: string): Promise<RepoData> {
     tryRestApi("repos", owner, repo),
   ]);
 
-  const rootFiles = [...new Set([...rootTree.map((t) => t.name), ...meta.rootSpecialFiles])];
+  // An empty root listing silently fails every file-based check, so fall back to
+  // the REST contents API before accepting it.
+  const rootEntries = rootTree.length > 0 ? rootTree : await fetchRootEntries(owner, repo, branch);
+  // The tree page sometimes lists nested entries ("examples/websocket"); a root
+  // file list must hold top-level names only, or checks that look for a folder
+  // ("examples", "docs") miss it.
+  const topLevel = (name: string) => name.split("/")[0];
+  const rootFiles = [
+    ...new Set([...rootEntries.map((t) => topLevel(t.name)), ...meta.rootSpecialFiles.map(topLevel)]),
+  ];
   const githubFiles = [...new Set(ghTree.map((t) => t.name))];
 
   // 3. Parallel raw fetches: manifests + README + .env.example

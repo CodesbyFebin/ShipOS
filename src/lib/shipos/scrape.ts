@@ -33,6 +33,7 @@ const TRANSIENT_STATUS = new Set([429, 500, 502, 503, 504]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 import { parseLastPage } from "./link-header.mjs";
+import { cleanDescription } from "./repo-description.mjs";
 
 function githubPath(...segments: string[]): string {
   return "/" + segments.flatMap(segment => segment.split("/")).filter(Boolean).map(encodeURIComponent).join("/");
@@ -206,8 +207,10 @@ export async function scrapeRepoPage(owner: string, repo: string): Promise<Scrap
   if (branchMatch) meta.defaultBranch = branchMatch[1];
   if (!meta.description) {
     const og = body.match(/<meta property="og:description" content="([^"]*)"/);
-    if (og) meta.description = og[1].replace(/ - \d+ stars.*$/, "").trim();
+    if (og) meta.description = cleanDescription(og[1]);
   }
+  // A repository with no description gets GitHub's placeholder from the page.
+  meta.description = cleanDescription(meta.description);
   if (!meta.stars) {
     const stars = body.match(/([\d.,kKmM]+)\s*stars/);
     if (stars) meta.stars = parseCount(stars[1]);
@@ -286,6 +289,38 @@ export async function scrapeCommits(owner: string, repo: string, branch: string,
 }
 
 /** Fetch a raw file from raw.githubusercontent.com — null when missing. */
+/**
+ * Root listing straight from the REST contents API.
+ *
+ * scrapeTree reads GitHub's tree page, which returns nothing when the embedded
+ * payload changes shape or the page is throttled — and an empty root list makes
+ * every check that looks for a file fail on a repository that has it. This is
+ * the fallback: one request, no token required.
+ */
+export async function fetchRootEntries(owner: string, repo: string, branch: string): Promise<ScrapedTreeItem[]> {
+  const token = process.env.GITHUB_TOKEN;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/?ref=${encodeURIComponent(branch)}`, {
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": UA,
+      },
+      signal: AbortSignal.timeout(10000),
+      cache: "no-store",
+    });
+    if (!res.ok) return [];
+    const body = (await res.json()) as unknown;
+    if (!Array.isArray(body)) return [];
+    return body
+      .filter((it: any) => it && typeof it.name === "string")
+      .map((it: any) => ({ name: it.name as string, type: it.type === "dir" ? "dir" : "file" }));
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchRaw(owner: string, repo: string, branch: string, path: string): Promise<string | null> {
   try {
     const { status, body } = await fetchText(
