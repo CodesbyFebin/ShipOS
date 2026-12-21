@@ -22,11 +22,6 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v4
-        with:
-          # This repository uses Git's SHA-256 object format, and the runner's git
-          # cannot fetch by object id: "couldn't find remote ref <sha>". Fetching
-          # the branch by name works, so name it explicitly.
-          ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3
