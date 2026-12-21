@@ -26,6 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Commit count was missing for large repositories.** The repository overview
+  page does not always expose a commit count (hono returned null), so any
+  "N+ commits" claim fell back to the sampled 70-commit list and understated the
+  repository by two orders of magnitude. `fetchCommitCount` in `scrape.ts` now
+  asks the REST commits endpoint and reads the exact total from the `Link`
+  header's last page (per_page=1), with or without a token. hono: null → 3,071,
+  matching GitHub. Covered by `tests/ingest-links.test.ts`.
+
 - **Claim verifier trusted unparseable star counts.** `parseStarCount` in
   `provenance.ts` now reads a number with up to two words between it and
   "stars" ("1,000,000 GitHub stars", "2.7k total stars"), understands `k` and

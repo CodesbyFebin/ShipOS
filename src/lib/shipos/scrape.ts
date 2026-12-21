@@ -295,6 +295,49 @@ function parseCount(s: string): number {
   return parseInt(parseFloat(n).toFixed(0), 10) || 0;
 }
 
+/**
+ * Total commits on a branch, read from the REST API's Link header.
+ *
+ * The repository overview page does not always expose a commit count (large
+ * repos return null), and a sampled commit list understates the real total by
+ * orders of magnitude, so a "N+ commits" claim built from it is wrong. One
+ * request to the commits endpoint gives the exact figure: with per_page=1 the
+ * Link header's rel="last" page number is the commit count.
+ */
+/** Read the last page number out of a GitHub `Link` header (per_page=1 ⇒ count). */
+export function parseLastPage(link: string): number | null {
+  const m = link.match(/[?&]page=(\d+)>;\s*rel="last"/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+export async function fetchCommitCount(owner: string, repo: string, branch: string): Promise<number | null> {
+  const token = process.env.GITHUB_TOKEN;
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${owner}/${repo}/commits?sha=${encodeURIComponent(branch)}&per_page=1`,
+      {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "ShipOS",
+        },
+        signal: AbortSignal.timeout(10000),
+        cache: "no-store",
+      }
+    );
+    if (!res.ok) return null;
+    const counted = parseLastPage(res.headers.get("link") ?? "");
+    if (counted != null) return counted;
+    const body = (await res.json()) as unknown;
+    return Array.isArray(body) && body.length > 0 ? 1 : 0;
+  } catch {
+    return null;
+  }
+}
+
 /** Optional REST API enhancement when GITHUB_TOKEN is set. Returns null on any failure. */
 export async function tryRestApi(path: string): Promise<Record<string, unknown> | null> {
   const token = process.env.GITHUB_TOKEN;

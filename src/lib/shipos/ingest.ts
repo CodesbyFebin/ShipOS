@@ -7,6 +7,7 @@ import {
   scrapeTree,
   scrapeCommits,
   fetchRaw,
+  fetchCommitCount,
   tryRestApi,
   RepoNotFoundError,
   IngestionError,
@@ -517,6 +518,11 @@ async function ingestRepoLive(url: string): Promise<RepoData> {
 
   const dates = commits.map((c) => new Date(c.date).getTime()).filter((n) => !Number.isNaN(n));
 
+  // The overview page often omits the commit count; without it, claims fall back
+  // to the sampled commit list and understate the repository by orders of
+  // magnitude. One REST call gives the exact total.
+  const commitCountFallback = meta.commitCount == null ? await fetchCommitCount(owner, repo, branch) : null;
+
   return {
     owner,
     repo,
@@ -531,7 +537,7 @@ async function ingestRepoLive(url: string): Promise<RepoData> {
     defaultBranch: branch,
     createdAt: restRepo ? String(restRepo.created_at ?? "") || null : null,
     pushedAt: dates.length ? new Date(Math.max(...dates)).toISOString() : null,
-    commitCount: meta.commitCount,
+    commitCount: meta.commitCount ?? commitCountFallback,
     releaseCount: meta.releaseCount,
     homepage: meta.homepage,
     commits,
