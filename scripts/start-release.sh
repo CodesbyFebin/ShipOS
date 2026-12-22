@@ -21,6 +21,10 @@ if [[ -z "${DATABASE_URL:-}" ]]; then
   fi
   export DATABASE_URL="file:$database"
 fi
+node "$root/migrate-v2.mjs" "${DATABASE_URL#file:}"
 export HOSTNAME=${SHIPOS_HOST:-127.0.0.1}
+if [[ "$HOSTNAME" == 127.0.0.1 || "$HOSTNAME" == localhost || "$HOSTNAME" == ::1 ]]; then
+  export SHIPOS_LOCAL_DEMO=${SHIPOS_LOCAL_DEMO:-1}
+fi
 export PORT=${PORT:-3000}
 exec node "$root/app/server.js"

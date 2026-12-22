@@ -4,8 +4,8 @@
 
 ## Documentation
 
-- [README](https://github.com/CodesbyFebin/Ship-Repo-OS/blob/main/README.md): Setup, modes, architecture, and API examples.
-- [Workbench guide](https://github.com/CodesbyFebin/Ship-Repo-OS/blob/main/docs/workbench.md): Local audit, readiness and coverage, launch kit, and media commands.
-- [Contributing](https://github.com/CodesbyFebin/Ship-Repo-OS/blob/main/CONTRIBUTING.md): Development and verification steps.
-- [Security](https://github.com/CodesbyFebin/Ship-Repo-OS/blob/main/SECURITY.md): Disclosure and deployment boundaries.
-- [Changelog](https://github.com/CodesbyFebin/Ship-Repo-OS/blob/main/CHANGELOG.md): Version history.
+- [README](https://github.com/CodesbyFebin/ShipOS/blob/main/README.md): Setup, modes, architecture, and API examples.
+- [Workbench guide](https://github.com/CodesbyFebin/ShipOS/blob/main/docs/workbench.md): Local audit, readiness and coverage, launch kit, and media commands.
+- [Contributing](https://github.com/CodesbyFebin/ShipOS/blob/main/CONTRIBUTING.md): Development and verification steps.
+- [Security](https://github.com/CodesbyFebin/ShipOS/blob/main/SECURITY.md): Disclosure and deployment boundaries.
+- [Changelog](https://github.com/CodesbyFebin/ShipOS/blob/main/CHANGELOG.md): Version history.

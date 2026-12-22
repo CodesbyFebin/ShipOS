@@ -1,3 +1,4 @@
+import { secure } from "@/lib/shipos/workspace";
 // ─────────────────────────────────────────────────────────────────────────────
 // ShipOS Render Cloud — queue dashboard + job submission (Path B).
 //   GET  /api/render        → quota snapshot + recent jobs
@@ -9,6 +10,7 @@
 
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { activeLicence } from "@/lib/shipos/stripe-signature.mjs";
 import { buildVideoScript, type VideoScript } from "@/lib/shipos/story-engine";
 import {
   GPU_QUOTA_PER_DAY,
@@ -58,7 +60,7 @@ async function quotaSnapshot(): Promise<QuotaSnapshot> {
   };
 }
 
-export async function GET() {
+async function handleGET() {
   // Advance every active job first so stage/progress/quota persist exactly
   // once regardless of which endpoint observes the transition.
   await advanceActiveJobs();
@@ -94,7 +96,7 @@ export async function GET() {
   return NextResponse.json({ ok: true, quota, jobs: items, stages: RENDER_STAGES });
 }
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let body: {
     repoUrl?: string;
     auditId?: string;
@@ -121,7 +123,7 @@ export async function POST(req: Request) {
   // 4K is a PRO capability — checked against the server license record.
   if (resolution === "4k") {
     const pro = await db.proState.findUnique({ where: { id: "main" } });
-    const active = pro?.tier === "PRO" || pro?.tier === "TEAM";
+    const active = activeLicence(pro, true);
     if (!active) {
       return NextResponse.json(
         { ok: false, error: "4K rendering is a PRO capability. Upgrade to unlock 3840×2160." },
@@ -203,3 +205,7 @@ export async function POST(req: Request) {
     quota,
   });
 }
+
+export const GET = secure(handleGET, { demo: true });
+
+export const POST = secure(handlePOST, { demo: true });

@@ -1,5 +1,8 @@
+import { consumeRate, validatedRequest } from "@/lib/shipos/workspace";
+import { workspaceContext } from "@/lib/shipos/workspace-context";
+import { localDemo, workspaceAccounts, failure } from "@/lib/shipos/security.mjs";
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { db, systemDb } from "@/lib/db";
 import { normalizeRepoUrl, ingestRepo, RepoNotFoundError } from "@/lib/shipos/ingest";
 import { fetchRaw } from "@/lib/shipos/scrape";
 import { auditRepo, type AuditScan } from "@/lib/shipos/repo-audit";
@@ -17,18 +20,19 @@ export const maxDuration = 120;
  */
 export async function POST(req: Request) {
   const apiKey = req.headers.get("x-api-key") ?? "";
-  if (!apiKey.startsWith("skos_")) {
+  if (!/^skos_[a-zA-Z0-9]{32}$/.test(apiKey)) {
     return NextResponse.json(
       { ok: false, error: "Missing or malformed x-api-key header. Generate a key in the PRO hub." },
       { status: 401 }
     );
   }
+  if (!await consumeRate("v1-auth-global", 600)) return failure(429, "API authentication capacity exceeded");
   const hashed = hashApiKey(apiKey);
-  let key = await db.apiKey.findUnique({ where: { key: hashed } });
-  if (!key) {
-    const legacy = await db.apiKey.findUnique({ where: { key: apiKey } });
-    if (legacy && isPlainApiKey(legacy.key)) {
-      key = await db.apiKey.update({
+  let key = await systemDb.apiKey.findUnique({ where: { key: hashed } });
+  if (!key && localDemo(req)) {
+    const legacy = await systemDb.apiKey.findUnique({ where: { key: apiKey } });
+    if (legacy && legacy.tenantId === "main" && isPlainApiKey(legacy.key)) {
+      key = await systemDb.apiKey.update({
         where: { id: legacy.id },
         data: storedApiKeyFields(apiKey),
       });
@@ -38,6 +42,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "Unknown API key" }, { status: 401 });
   }
 
+  const demo = localDemo(req) && key.tenantId === "main";
+  if (!demo) {
+    if (!workspaceAccounts().some(a => a.tenant === key.tenantId)) return failure(401, "Inactive workspace");
+    const plan = await systemDb.proState.findUnique({ where: { id: key.tenantId } });
+    if (!plan?.verifiedPayment || plan.tier !== "TEAM" || (plan.expiresAt && plan.expiresAt <= new Date())) return failure(403, "Active verified TEAM licence required");
+  }
+  if (!await consumeRate(`v1:${key.tenantId}`, 10)) return failure(429, "Audit API limit reached", { "Retry-After": "60" });
+  if (!await consumeRate(`v1daily:${key.tenantId}`, 100, 86_400_000)) return failure(429, "Daily audit API limit reached");
+  const checked = await validatedRequest(req);
+  if (checked instanceof Response) return checked;
+  req = checked;
+  const authenticatedKey = key;
+  return workspaceContext.run({ tenant: key.tenantId, role: "MEMBER", demo }, async () => {
   let body: { repoUrl?: string; strictness?: string };
   try {
     body = await req.json();
@@ -77,7 +94,7 @@ export async function POST(req: Request) {
     const audit = auditRepo(repo, scan, strictness);
 
     await db.apiKey.update({
-      where: { id: key.id },
+      where: { id: authenticatedKey.id },
       data: { usageCount: { increment: 1 }, lastUsedAt: new Date() },
     });
 
@@ -104,4 +121,5 @@ export async function POST(req: Request) {
       { status: 502 }
     );
   }
+  });
 }

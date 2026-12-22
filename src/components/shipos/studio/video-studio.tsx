@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackgroundTask } from "@/hooks/use-background-task";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // VideoStudio — Path A: the browser Video Studio.
 // Cinematic canvas player (Ken Burns · neon grading · captions · film grain)
@@ -104,53 +106,52 @@ export function VideoStudio({
   const [job, setJob] = useState<AuditJobResponse | null>(null);
   const [loadingJob, setLoadingJob] = useState(false);
 
-  const loadList = useCallback(async () => {
+  const loadList = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/audit", { cache: "no-store" });
+      const res = await fetch("/api/audit", { cache: "no-store", signal });
       if (!res.ok) return;
       const items = (await res.json()) as AuditJobListItem[];
+      if (signal?.aborted) return;
       setList(items.filter((i) => i.status === "ready"));
     } catch {
       // non-critical
     }
   }, []);
 
-  useEffect(() => {
-    void loadList();
-  }, [loadList]);
+  useBackgroundTask(loadList);
 
-  const openAudit = useCallback(async (id: string) => {
+  const openAudit = useCallback(async (id: string, signal?: AbortSignal) => {
     setLoadingJob(true);
     try {
-      const res = await fetch(`/api/audit/${id}`, { cache: "no-store" });
+      const res = await fetch(`/api/audit/${id}`, { cache: "no-store", signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setJob((await res.json()) as AuditJobResponse);
+      const nextJob = (await res.json()) as AuditJobResponse;
+      if (!signal?.aborted) setJob(nextJob);
     } catch {
-      toast({ title: "Could not open audit", tone: "danger" });
+      if (!signal?.aborted) toast({ title: "Could not open audit", tone: "danger" });
     } finally {
-      setLoadingJob(false);
+      if (!signal?.aborted) setLoadingJob(false);
     }
   }, []);
 
-  useEffect(() => {
-    if (initialAuditId && list.some((i) => i.id === initialAuditId)) {
-      void openAudit(initialAuditId);
-    } else if (list.length > 0) {
-      void openAudit(list[0].id);
-    }
-  }, [list.length, initialAuditId]);
+  const preferredAuditId = initialAuditId && list.some((i) => i.id === initialAuditId) ? initialAuditId : list[0]?.id;
+  const openPreferred = useCallback(async (signal: AbortSignal) => {
+    if (preferredAuditId) await openAudit(preferredAuditId, signal);
+  }, [preferredAuditId, openAudit]);
+  useBackgroundTask(openPreferred, Boolean(preferredAuditId));
 
   // ── script state ───────────────────────────────────────────────────────────
   const baseScript = useMemo(() => (job?.audit ? buildVideoScript(job) : { title: "", scenes: [], totalDuration: 0 }), [job]);
   const [script, setScript] = useState<VideoScript>(baseScript);
   const [savedFlag, setSavedFlag] = useState(true);
 
-  useEffect(() => {
+  const restoreScript = useCallback(() => {
     if (!job) return;
     const edited = loadStoryJson<VideoScript>(job.id, "studio-script");
     setScript(edited && edited.scenes?.length ? edited : baseScript);
     setSavedFlag(!edited);
   }, [job, baseScript]);
+  useBackgroundTask(restoreScript);
 
   const saveScript = useCallback(() => {
     if (!job) return;

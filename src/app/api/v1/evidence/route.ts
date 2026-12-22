@@ -1,3 +1,7 @@
+import { safeEvidenceFetch } from "@/lib/shipos/evidence-fetch.mjs";
+import { currentWorkspace } from "@/lib/shipos/workspace-context";
+import { createHmac } from "node:crypto";
+import { secure } from "@/lib/shipos/workspace";
 import { NextResponse } from "next/server";
 import {
   HMAC_KEY_ENV,
@@ -30,7 +34,7 @@ type EvidenceBody = {
  * Trusted single-instance demo API for the P0 evidence engine.
  * body.action: profile | g0 | g6 | receipt | verify-receipt | suite
  */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let body: EvidenceBody;
   try {
     body = await req.json();
@@ -39,7 +43,8 @@ export async function POST(req: Request) {
   }
 
   const action = body.action ?? "suite";
-  const hmacKey = process.env[HMAC_KEY_ENV];
+  const rootKey = process.env[HMAC_KEY_ENV];
+  const hmacKey = rootKey ? createHmac("sha256", rootKey).update(currentWorkspace().tenant).digest("hex") : undefined;
 
   try {
     if (action === "profile") {
@@ -47,7 +52,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, profile, gates: gateStatusReport() });
     }
     if (action === "g0") {
-      const g0 = await evaluateG0({ repoUrl: body.repoUrl, liveUrl: body.liveUrl });
+      const g0 = await evaluateG0({ repoUrl: body.repoUrl, liveUrl: body.liveUrl, fetchImpl: safeEvidenceFetch });
       return NextResponse.json({ ok: true, g0, gates: gateStatusReport({ G0: g0 }) });
     }
     if (action === "g6") {
@@ -77,6 +82,7 @@ export async function POST(req: Request) {
         artifacts: body.artifacts,
         manifestPath: body.manifestPath,
         hmacKey,
+        fetchImpl: safeEvidenceFetch,
       });
       return NextResponse.json({ ok: true, ...result });
     }
@@ -89,7 +95,7 @@ export async function POST(req: Request) {
   }
 }
 
-export async function GET() {
+async function handleGET() {
   return NextResponse.json({
     ok: true,
     engine: "ShipOS P0 evidence engine",
@@ -97,3 +103,7 @@ export async function GET() {
     gates: gateStatusReport(),
   });
 }
+
+export const POST = secure(handlePOST, {});
+
+export const GET = secure(handleGET, {});

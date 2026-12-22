@@ -101,7 +101,7 @@ export function NovaShell({ modes, active, onSelect, project, children }: {
           <dl><dt>Workflow</dt><dd>{current?.label}</dd><dt>Output</dt><dd>{current?.hint}</dd>
             {project && <><dt>Repository</dt><dd>{project.url}</dd>{project.status && <><dt>Status</dt><dd>{project.status}</dd></>}</>}
           </dl>
-          <a href="https://github.com/CodesbyFebin/Ship-Repo-OS">Open ShipOS on GitHub <ArrowRight aria-hidden="true" size={14} /></a>
+          <a href="https://github.com/CodesbyFebin/ShipOS">Open ShipOS on GitHub <ArrowRight aria-hidden="true" size={14} /></a>
         </aside>
       </div>
 

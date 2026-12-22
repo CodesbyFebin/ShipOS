@@ -1,11 +1,13 @@
 "use client";
 
+import { useBackgroundTask } from "@/hooks/use-background-task";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // RealPictureTab — Problem / Provides / Serves / Why, auto-generated from the
 // audit, fully editable, AI-enhanceable, persisted per audit in localStorage.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { BadgeCheck, Crown, Pencil, RefreshCw, Save, Sparkles } from "@/ui/symbols";
 import { Badge, Button, Card, Icon, Textarea, toast } from "@/ui";
 import type { AuditJobResponse } from "@/lib/shipos/audit-types";
@@ -31,7 +33,7 @@ export function RealPictureTab({ job }: { job: AuditJobResponse }) {
   const [enhancing, setEnhancing] = useState(false);
 
   // Load saved edits (or AI version) once per job.
-  useEffect(() => {
+  const restoreDraft = useCallback(() => {
     const saved = loadStoryJson<RealPicture>(job.id, "picture");
     if (saved && saved.problem) {
       setDraft(toDraft(saved));
@@ -43,6 +45,7 @@ export function RealPictureTab({ job }: { job: AuditJobResponse }) {
       setDirty(false);
     }
   }, [job.id, auto]);
+  useBackgroundTask(restoreDraft);
 
   const persist = (next: Draft, nextSource: RealPicture["source"]) => {
     const picture: RealPicture = {

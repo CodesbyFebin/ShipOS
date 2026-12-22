@@ -1,3 +1,4 @@
+import { secure } from "@/lib/shipos/workspace";
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/demo — start a Demo Maker job (repo URL → 5-min demo film).
 // GET  /api/demo — recent demo jobs (history rail).
@@ -5,12 +6,12 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { normalizeRepoUrl } from "@/lib/shipos/ingest";
-import { isDemoStyle, isDemoTarget, isDemoVoice, runDemoJob } from "@/lib/shipos/demo-runner";
+import { isDemoStyle, isDemoTarget, isDemoVoice } from "@/lib/shipos/demo-runner";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let body: { repoUrl?: unknown; targetSeconds?: unknown; style?: unknown; voice?: unknown };
   try {
     body = await req.json();
@@ -53,13 +54,12 @@ export async function POST(req: Request) {
     },
   });
 
-  // Fire-and-forget: the pipeline persists progress; the client polls.
-  void runDemoJob(job.id, normalized.url, { targetSeconds, style, voice });
+  // The durable worker claims this persisted job.
 
   return NextResponse.json({ ok: true, id: job.id });
 }
 
-export async function GET() {
+async function handleGET() {
   const jobs = await db.demoJob.findMany({
     orderBy: { createdAt: "desc" },
     take: 12,
@@ -79,3 +79,7 @@ export async function GET() {
   });
   return NextResponse.json(jobs);
 }
+
+export const POST = secure(handlePOST, { job: true });
+
+export const GET = secure(handleGET, {});

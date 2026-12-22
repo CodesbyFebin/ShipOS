@@ -1,13 +1,13 @@
+import { secure } from "@/lib/shipos/workspace";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { normalizeRepoUrl } from "@/lib/shipos/ingest";
-import { runUpgrade } from "@/lib/shipos/upgrader";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
 /** POST /api/upgrade — start a README upgrade job. */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let body: { repoUrl?: string };
   try {
     body = await req.json();
@@ -40,14 +40,13 @@ export async function POST(req: Request) {
     },
   });
 
-  // Fire-and-forget: the pipeline persists progress to DB; the client polls.
-  void runUpgrade(job.id, normalized.url);
+  // The durable worker claims this persisted job.
 
   return NextResponse.json({ ok: true, id: job.id });
 }
 
 /** GET /api/upgrade — recent upgrade jobs (for the history rail). */
-export async function GET() {
+async function handleGET() {
   const jobs = await db.upgradeJob.findMany({
     orderBy: { createdAt: "desc" },
     take: 15,
@@ -66,3 +65,7 @@ export async function GET() {
   });
   return NextResponse.json(jobs);
 }
+
+export const POST = secure(handlePOST, { job: true });
+
+export const GET = secure(handleGET, {});

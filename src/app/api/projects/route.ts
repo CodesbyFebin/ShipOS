@@ -1,10 +1,11 @@
+import { secure } from "@/lib/shipos/workspace";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { ProjectListItem } from "@/lib/shipos/types";
 
 export const runtime = "nodejs";
 
-export async function GET() {
+async function handleGET() {
   const rows = await db.shipProject.findMany({
     orderBy: { createdAt: "desc" },
     take: 12,
@@ -41,3 +42,5 @@ export async function GET() {
 
   return NextResponse.json(items);
 }
+
+export const GET = secure(handleGET, {});

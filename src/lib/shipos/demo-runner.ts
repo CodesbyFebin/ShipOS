@@ -1,3 +1,4 @@
+import { currentWorkspace } from "./workspace-context";
 // ─────────────────────────────────────────────────────────────────────────────
 // ShipOS — Demo Maker job runner. repo URL → ingest → audit (ensure) →
 // deterministic demo script → LLM voiceover enhancement → persist.
@@ -152,8 +153,10 @@ async function ensureAudit(repoUrl: string): Promise<RepoAudit | null> {
   });
   if (existing?.auditJson) return parse<RepoAudit | null>(existing.auditJson, null);
 
+  const parent = currentWorkspace();
   const job = await db.auditJob.create({
-    data: { repoUrl, owner: "", repo: "", status: "processing", stage: "queued" },
+    data: { repoUrl, owner: "", repo: "", status: "processing", stage: "queued",
+      attempts: 1, leaseId: parent.lease, leaseUntil: new Date(Date.now() + 30 * 60_000) },
   });
   try {
     await runAuditJob(job.id, repoUrl);

@@ -1,3 +1,4 @@
+import { secure } from "@/lib/shipos/workspace";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { parseFileList, auditFromFiles } from "@/lib/shipos/offline-audit";
@@ -10,7 +11,7 @@ export const runtime = "nodejs";
  * body: { name?, files: string[] | string, readme? }
  * Deterministic, zero network. Persists to the same history table.
  */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let body: { name?: string; files?: string[] | string; readme?: string };
   try {
     body = await req.json();
@@ -84,3 +85,5 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ ok: true, job: payload });
 }
+
+export const POST = secure(handlePOST, {});

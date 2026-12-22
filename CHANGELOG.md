@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0 (proposed)
+
+- Hosted workspace authentication, roles, tenant isolation and rate limits.
+- Durable job recovery and additive SQLite upgrade.
+- Real Stripe integration with failed-closed configuration; explicit local demonstration retained.
+- Security integration tests, safe evidence fetch and tag-based release workflow.
+
+
 ## Unreleased
 
 ### Fixed

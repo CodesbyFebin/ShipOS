@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackgroundTask } from "@/hooks/use-background-task";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // RenderCloud — Path B: the free-GPU render queue.
 //   · live GPU budget (300s/day free ZeroGPU model, 26s per video)
@@ -89,11 +91,12 @@ export function RenderCloud({
   const [resolution, setResolution] = useState<"1080p" | "4k">("1080p");
   const [voice, setVoice] = useState<string>("authoritative");
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/render", { cache: "no-store" });
+      const res = await fetch("/api/render", { cache: "no-store", signal });
       if (!res.ok) return;
       const body = (await res.json()) as { quota: QuotaSnapshot; jobs: RenderJobListItem[] };
+      if (signal?.aborted) return;
       setQuota(body.quota);
       setJobs(body.jobs);
     } catch {
@@ -101,11 +104,7 @@ export function RenderCloud({
     }
   }, []);
 
-  useEffect(() => {
-    void refresh();
-    const id = window.setInterval(() => void refresh(), 2000);
-    return () => window.clearInterval(id);
-  }, [refresh]);
+  useBackgroundTask(refresh, true, 2000);
 
   useEffect(() => {
     void (async () => {

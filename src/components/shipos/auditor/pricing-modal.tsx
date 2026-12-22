@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackgroundTask } from "@/hooks/use-background-task";
+
 import { useCallback, useEffect, useState } from "react";
 import { format } from "date-fns";
 import { BadgeCheck, Check, Crown, Diamond, Lock, RotateCcw, Sparkles, Users } from "@/ui/symbols";
@@ -57,9 +59,9 @@ function PlanFeature({ children }: { children: React.ReactNode }) {
   );
 }
 
-async function fetchProState(): Promise<ProApiState | null> {
+async function fetchProState(signal?: AbortSignal): Promise<ProApiState | null> {
   try {
-    const res = await fetch("/api/pro", { cache: "no-store" });
+    const res = await fetch("/api/pro", { cache: "no-store", signal });
     if (!res.ok) return null;
     return (await res.json()) as ProApiState;
   } catch {
@@ -73,8 +75,9 @@ async function postProAction(action: string, plan?: CheckoutPlan): Promise<ProAp
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, plan }),
   });
-  const body = (await res.json()) as ProApiState & { ok?: boolean; error?: string };
+  const body = (await res.json()) as ProApiState & { ok?: boolean; error?: string; checkoutUrl?: string };
   if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+  if (body.checkoutUrl) { window.location.assign(body.checkoutUrl); return null; }
   return body;
 }
 
@@ -98,19 +101,20 @@ export function ManageSubscription({ onChanged }: { onChanged?: () => void }) {
     [setTier]
   );
 
-  const refresh = useCallback(async () => {
-    sync(await fetchProState());
+  const refresh = useCallback(async (signal?: AbortSignal) => {
+    const state = await fetchProState(signal);
+    if (!signal?.aborted) sync(state);
   }, [sync]);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  useBackgroundTask(refresh);
 
   const checkout = async (plan: CheckoutPlan) => {
     setBusy(plan);
     try {
       const state = await postProAction("checkout", plan);
+      if (!state) return; // hosted checkout redirect, not a paid licence
       sync(state);
+      if (!state.active) throw new Error("Payment has not been verified.");
       fireConfetti();
       toast({
         title: state?.tier === "TEAM" ? "Welcome to PRO TEAM" : "Welcome to PRO",
@@ -129,6 +133,7 @@ export function ManageSubscription({ onChanged }: { onChanged?: () => void }) {
     setBusy("cancel");
     try {
       const state = await postProAction("cancel");
+      if (!state) return;
       sync(state);
       setConfirmCancel(false);
       toast({ title: "Subscription cancelled", description: "You are back on the FREE tier.", tone: "success" });
@@ -272,7 +277,9 @@ export function PricingModal({
     setBusyPlan(plan);
     try {
       const state = await postProAction("checkout", plan);
+      if (!state) return; // hosted checkout redirect, not a paid licence
       sync(state);
+      if (!state.active) throw new Error("Payment has not been verified.");
       fireConfetti();
       toast({
         title: state?.tier === "TEAM" ? "Welcome to PRO TEAM" : "Welcome to PRO",
@@ -290,6 +297,7 @@ export function PricingModal({
     setRestoring(true);
     try {
       const state = await postProAction("restore");
+      if (!state || !state.active) throw new Error("No verified active purchase.");
       sync(state);
       toast({ title: "Purchase restored", description: `Tier ${state?.tier ?? "PRO"} is active again.`, tone: "success" });
     } catch (err) {
@@ -493,7 +501,7 @@ export function PricingModal({
                 )}
                 <span className="inline-flex items-center gap-1 font-mono text-label-sm text-on-surface-variant/70">
                   <Icon icon={Sparkles} size="sm" className="h-3 w-3 text-premium" />
-                  demo checkout — no card required
+                  Hosted Stripe checkout when configured; local demo only otherwise
                 </span>
               </div>
             </div>

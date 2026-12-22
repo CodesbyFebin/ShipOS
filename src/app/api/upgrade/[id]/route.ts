@@ -1,3 +1,4 @@
+import { secure } from "@/lib/shipos/workspace";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { AppliedFix, ReadmeAudit, RepoMeta, UpgradeJobResponse } from "@/lib/shipos/upgrade-types";
@@ -12,7 +13,7 @@ function parse<T>(raw: string | null | undefined, fallback: T): T {
 }
 
 /** GET /api/upgrade/[id] — full upgrade job (polled by the client). */
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handleGET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const job = await db.upgradeJob.findUnique({ where: { id } });
   if (!job) {
@@ -46,7 +47,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 }
 
 /** DELETE /api/upgrade/[id] — remove a job from the history rail. */
-export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handleDELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
     await db.upgradeJob.delete({ where: { id } });
@@ -55,3 +56,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ ok: false, error: "Job not found" }, { status: 404 });
   }
 }
+
+export const GET = secure(handleGET, {});
+
+export const DELETE = secure(handleDELETE, {});
