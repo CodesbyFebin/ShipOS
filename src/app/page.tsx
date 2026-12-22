@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackgroundTask } from "@/hooks/use-background-task";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Cloud, Diamond, FileText, Film, Globe, Brain, Rocket, ScanLine, Wand2, Zap } from "@/ui/symbols";
@@ -73,20 +75,19 @@ export default function Home() {
     return () => { stopped = true; clearInterval(timer); };
   }, []);
 
-  const refreshRecent = useCallback(async () => {
+  const refreshRecent = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/projects", { cache: "no-store" });
+      const res = await fetch("/api/projects", { cache: "no-store", signal });
       if (!res.ok) return;
       const items = (await res.json()) as ProjectListItem[];
+      if (signal?.aborted) return;
       setRecent(Array.isArray(items) ? items : []);
     } catch {
       // Recent list is non-critical; silently ignore.
     }
   }, []);
 
-  useEffect(() => {
-    void refreshRecent();
-  }, [refreshRecent]);
+  useBackgroundTask(refreshRecent);
 
   // ── Polling loop: while shipping, poll the project detail every 2s ────────
   useEffect(() => {

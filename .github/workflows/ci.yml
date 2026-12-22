@@ -51,6 +51,8 @@ jobs:
         run: npm run lint:workbench
       - name: Lint security and API code
         run: npm run lint:security
+      - name: Full repository lint
+        run: npm run lint -- --max-warnings=0
       - name: Check types
         run: npm run typecheck
       - name: Build production bundle

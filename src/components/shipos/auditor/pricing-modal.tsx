@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackgroundTask } from "@/hooks/use-background-task";
+
 import { useCallback, useEffect, useState } from "react";
 import { format } from "date-fns";
 import { BadgeCheck, Check, Crown, Diamond, Lock, RotateCcw, Sparkles, Users } from "@/ui/symbols";
@@ -57,9 +59,9 @@ function PlanFeature({ children }: { children: React.ReactNode }) {
   );
 }
 
-async function fetchProState(): Promise<ProApiState | null> {
+async function fetchProState(signal?: AbortSignal): Promise<ProApiState | null> {
   try {
-    const res = await fetch("/api/pro", { cache: "no-store" });
+    const res = await fetch("/api/pro", { cache: "no-store", signal });
     if (!res.ok) return null;
     return (await res.json()) as ProApiState;
   } catch {
@@ -99,13 +101,12 @@ export function ManageSubscription({ onChanged }: { onChanged?: () => void }) {
     [setTier]
   );
 
-  const refresh = useCallback(async () => {
-    sync(await fetchProState());
+  const refresh = useCallback(async (signal?: AbortSignal) => {
+    const state = await fetchProState(signal);
+    if (!signal?.aborted) sync(state);
   }, [sync]);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  useBackgroundTask(refresh);
 
   const checkout = async (plan: CheckoutPlan) => {
     setBusy(plan);

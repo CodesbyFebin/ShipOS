@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackgroundTask } from "@/hooks/use-background-task";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { formatDistanceToNow } from "date-fns";
@@ -225,20 +227,19 @@ export function Upgrader({ onBack }: { onBack: () => void }) {
   const [recent, setRecent] = useState<UpgradeJobListItem[]>([]);
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const refreshRecent = useCallback(async () => {
+  const refreshRecent = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/upgrade", { cache: "no-store" });
+      const res = await fetch("/api/upgrade", { cache: "no-store", signal });
       if (!res.ok) return;
       const items = (await res.json()) as UpgradeJobListItem[];
+      if (signal?.aborted) return;
       setRecent(Array.isArray(items) ? items : []);
     } catch {
       // history is non-critical
     }
   }, []);
 
-  useEffect(() => {
-    void refreshRecent();
-  }, [refreshRecent]);
+  useBackgroundTask(refreshRecent);
 
   // ── Polling loop while a job is processing ────────────────────────────────
   useEffect(() => {

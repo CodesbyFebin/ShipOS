@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackgroundTask } from "@/hooks/use-background-task";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTheme } from "next-themes";
@@ -414,20 +416,19 @@ export function RepoAuditor({ onBack }: { onBack: () => void }) {
   const auditsDate = useProStore((s) => s.auditsDate);
   const auditsLeft = isPro(tier) ? null : Math.max(0, FREE_DAILY_AUDITS - (auditsDate === todayKey() ? auditsUsed : 0));
 
-  const refreshRecent = useCallback(async () => {
+  const refreshRecent = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/audit", { cache: "no-store" });
+      const res = await fetch("/api/audit", { cache: "no-store", signal });
       if (!res.ok) return;
       const items = (await res.json()) as AuditJobListItem[];
+      if (signal?.aborted) return;
       setRecent(Array.isArray(items) ? items : []);
     } catch {
       // history is non-critical
     }
   }, []);
 
-  useEffect(() => {
-    void refreshRecent();
-  }, [refreshRecent]);
+  useBackgroundTask(refreshRecent);
 
   // ── Polling loop while a job is processing (shared pollAudit helper) ──────
   const jobId = job?.id;

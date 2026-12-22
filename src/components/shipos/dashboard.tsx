@@ -52,8 +52,12 @@ export function Dashboard({ project, onBack }: { project: ProjectResponse; onBac
   const commitCount = repo.commitCount ?? repo.commits.length;
 
   const downloadZip = () => {
-    window.location.href = `/api/projects/${project.id}/export`;
-    toast({ title: "Export started", description: "Downloading /dist as .zip", tone: "success" });
+    const link = document.createElement("a");
+    link.href = `/api/projects/${encodeURIComponent(project.id)}/export`;
+    link.download = "";
+    document.body.appendChild(link);
+    try { link.click(); } finally { link.remove(); }
+    toast({ title: "Export requested", description: "Your browser will handle the ZIP download." });
   };
 
   return (

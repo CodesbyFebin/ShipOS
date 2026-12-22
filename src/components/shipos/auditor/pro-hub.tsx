@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackgroundTask } from "@/hooks/use-background-task";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import {
@@ -316,19 +318,19 @@ function ScheduledAudits({
   const [busy, setBusy] = useState(false);
   const [runningId, setRunningId] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/scheduled", { cache: "no-store" });
+      const res = await fetch("/api/scheduled", { cache: "no-store", signal });
       if (!res.ok) return;
-      setItems((await res.json()) as ScheduledItem[]);
+      const items = (await res.json()) as ScheduledItem[];
+      if (!signal?.aborted) setItems(items);
     } catch {
+      if (signal?.aborted) return;
       toast({ title: "Could not load scheduled audits", tone: "danger" });
     }
   }, []);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  useBackgroundTask(refresh);
 
   const add = async () => {
     if (!repoUrl.trim()) {
@@ -482,26 +484,27 @@ function ApiKeysSection({ team, onUpgrade }: { team: boolean; onUpgrade: () => v
   const [busy, setBusy] = useState(false);
   const [origin] = useState(() => (typeof window !== "undefined" ? window.location.origin : ""));
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
       const res = await fetch("/api/apikeys", {
-        cache: "no-store",
+        cache: "no-store", signal,
       });
       if (res.status === 401 || res.status === 503) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
+        if (signal?.aborted) return;
         toast({ title: "Workspace admin required", description: body.error ?? `HTTP ${res.status}`, tone: "danger" });
         return;
       }
       if (!res.ok) return;
-      setItems((await res.json()) as ApiKeyItem[]);
+      const items = (await res.json()) as ApiKeyItem[];
+      if (!signal?.aborted) setItems(items);
     } catch {
+      if (signal?.aborted) return;
       toast({ title: "Could not load API keys", tone: "danger" });
     }
   }, []);
 
-  useEffect(() => {
-    if (team) void refresh();
-  }, [team, refresh]);
+  useBackgroundTask(refresh, team);
 
   const generate = async () => {
     setBusy(true);
@@ -625,19 +628,19 @@ function TeamSection({ team, onUpgrade }: { team: boolean; onUpgrade: () => void
   const [role, setRole] = useState<string>("MEMBER");
   const [busy, setBusy] = useState(false);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/team", { cache: "no-store" });
+      const res = await fetch("/api/team", { cache: "no-store", signal });
       if (!res.ok) return;
-      setItems((await res.json()) as TeamMemberItem[]);
+      const items = (await res.json()) as TeamMemberItem[];
+      if (!signal?.aborted) setItems(items);
     } catch {
+      if (signal?.aborted) return;
       toast({ title: "Could not load team", tone: "danger" });
     }
   }, []);
 
-  useEffect(() => {
-    if (team) void refresh();
-  }, [team, refresh]);
+  useBackgroundTask(refresh, team);
 
   const invite = async () => {
     if (!handle.trim()) {

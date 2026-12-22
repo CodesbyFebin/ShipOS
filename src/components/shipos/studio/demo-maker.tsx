@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackgroundTask } from "@/hooks/use-background-task";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // DemoMaker — one command: repo URL → 5-minute demo film.
 // Paste a URL, pick a cut (60s / 150s / 180s / 300s) and a style; the pipeline ingests
@@ -134,20 +136,19 @@ export function DemoMaker({
   const [submitting, setSubmitting] = useState(false);
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const loadList = useCallback(async () => {
+  const loadList = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/demo", { cache: "no-store" });
+      const res = await fetch("/api/demo", { cache: "no-store", signal });
       if (!res.ok) return;
       const items = (await res.json()) as DemoJobListItem[];
+      if (signal?.aborted) return;
       setList(Array.isArray(items) ? items : []);
     } catch {
       // history rail is non-critical
     }
   }, []);
 
-  useEffect(() => {
-    void loadList();
-  }, [loadList]);
+  useBackgroundTask(loadList);
 
   // ── polling loop ───────────────────────────────────────────────────────────
   useEffect(() => {
@@ -255,7 +256,7 @@ export function DemoMaker({
   const [script, setScript] = useState<VideoScript | null>(null);
   const [savedFlag, setSavedFlag] = useState(true);
 
-  useEffect(() => {
+  const restoreScript = useCallback(() => {
     if (!jobId) {
       setScript(null);
       return;
@@ -264,9 +265,11 @@ export function DemoMaker({
       setScript(null);
       return;
     }
-    setScript(loadStoryJson<VideoScript>(jobId, "demo-script") ?? readyScript);
-    setSavedFlag(loadStoryJson<VideoScript>(jobId, "demo-script") != null);
+    const saved = loadStoryJson<VideoScript>(jobId, "demo-script");
+    setScript(saved ?? readyScript);
+    setSavedFlag(saved != null);
   }, [jobId, readyScript]);
+  useBackgroundTask(restoreScript);
 
   const saveScript = useCallback(() => {
     if (jobId && script) {

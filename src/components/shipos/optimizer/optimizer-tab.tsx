@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackgroundTask } from "@/hooks/use-background-task";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -117,20 +119,19 @@ export function OptimizerTab({ onBack }: { onBack: () => void }) {
   const [openGroups, setOpenGroups] = useState<Set<OptimizationCategory>>(new Set(["seo"]));
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const refreshRecent = useCallback(async () => {
+  const refreshRecent = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/optimize", { cache: "no-store" });
+      const res = await fetch("/api/optimize", { cache: "no-store", signal });
       if (!res.ok) return;
       const items = (await res.json()) as OptimizeJobListItem[];
+      if (signal?.aborted) return;
       setRecent(Array.isArray(items) ? items : []);
     } catch {
       // non-critical
     }
   }, []);
 
-  useEffect(() => {
-    void refreshRecent();
-  }, [refreshRecent]);
+  useBackgroundTask(refreshRecent);
 
   // ── Polling loop while the pipeline runs ───────────────────────────────────
   useEffect(() => {
