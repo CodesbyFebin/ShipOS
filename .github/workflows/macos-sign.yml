@@ -1,0 +1,91 @@
+name: Sign and notarise the macOS build
+
+# Manual only: this needs an Apple Developer ID certificate and an app-specific
+# password, neither of which belong in a repository. Until the secrets below are
+# set, the first step stops with a clear message and nothing is published.
+#
+#   MACOS_CERT_P12         base64 of the .p12 export of the Developer ID
+#                          Application certificate
+#   MACOS_CERT_PASSWORD    the password used when exporting that .p12
+#   MACOS_SIGN_IDENTITY    "Developer ID Application: Your Name (TEAMID)"
+#   APPLE_ID               Apple ID for notarytool
+#   APPLE_TEAM_ID          10-character team id
+#   APPLE_APP_PASSWORD     app-specific password from appleid.apple.com
+on:
+  workflow_dispatch:
+    inputs:
+      asset:
+        description: Release asset name to re-sign and re-upload
+        required: true
+        default: ShipOS-v1.1.0-mac.zip
+      tag:
+        description: Release tag
+        required: true
+        default: v1.1.0
+
+permissions:
+  contents: write
+
+jobs:
+  sign:
+    runs-on: macos-14
+    steps:
+      - name: Check the signing secrets exist
+        env:
+          CERT: ${{ secrets.MACOS_CERT_P12 }}
+        run: |
+          if [ -z "$CERT" ]; then
+            echo "::error::MACOS_CERT_P12 is not set. This workflow needs an Apple Developer ID certificate; an unsigned build is what macOS blocks."
+            exit 1
+          fi
+
+      - name: Download the current asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          ASSET: ${{ inputs.asset }}
+        run: |
+          gh release download "$TAG" --pattern "$ASSET" --repo "$GITHUB_REPOSITORY"
+          unzip -q "$ASSET"
+          test -d ShipOS.app || { echo "::error::ShipOS.app not found in $ASSET"; exit 1; }
+
+      - name: Import the certificate
+        env:
+          CERT: ${{ secrets.MACOS_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          KEYCHAIN=$RUNNER_TEMP/signing.keychain-db
+          echo "$CERT" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p actions "$KEYCHAIN"
+          security set-keychain-settings -lut 900 "$KEYCHAIN"
+          security unlock-keychain -p actions "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$CERT_PASSWORD" \
+            -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k actions "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/cert.p12"
+
+      - name: Sign, notarise and staple
+        env:
+          IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: ./scripts/sign-macos.sh "$PWD/ShipOS.app" "$IDENTITY"
+
+      - name: Repackage and re-upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          ASSET: ${{ inputs.asset }}
+        run: |
+          rm -f "$ASSET"
+          # ditto keeps the extended attributes, which is where the stapled ticket lives
+          ditto -c -k --sequesterRsrc --keepParent ShipOS.app "$ASSET"
+          SHA=$(shasum -a 256 "$ASSET" | cut -d' ' -f1)
+          echo "New SHA-256: $SHA"
+          gh release upload "$TAG" "$ASSET" --clobber --repo "$GITHUB_REPOSITORY"
+          echo "### $ASSET re-signed and notarised" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "SHA-256 \`$SHA\` — update SHA256SUMS.txt in the release." >> "$GITHUB_STEP_SUMMARY"
