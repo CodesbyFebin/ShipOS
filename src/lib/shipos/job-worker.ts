@@ -100,18 +100,30 @@ export async function runDueSchedules(now = new Date()) {
   const schedules = await systemDb.scheduledAudit.findMany({ where: { enabled: true, tenantId: { in: tenants } } });
   for (const schedule of schedules) {
     if (!isScheduleDue(schedule.frequency, schedule.lastRunAt, now)) continue;
-    const inFlight = await systemDb.auditJob.findFirst({
-      where: { tenantId: schedule.tenantId, repoUrl: schedule.repoUrl, status: "processing" },
+    const created = await systemDb.$transaction(async tx => {
+      const claimed = await tx.scheduledAudit.updateMany({
+        where: { id: schedule.id, tenantId: schedule.tenantId, enabled: true,
+          frequency: schedule.frequency, repoUrl: schedule.repoUrl, lastRunAt: schedule.lastRunAt },
+        data: { lastRunAt: now },
+      });
+      if (claimed.count !== 1) return false;
+      const inFlight = await tx.auditJob.findFirst({
+        where: { tenantId: schedule.tenantId, repoUrl: schedule.repoUrl, status: "processing" },
+      });
+      if (inFlight) {
+        await tx.scheduledAudit.updateMany({
+          where: { id: schedule.id, tenantId: schedule.tenantId },
+          data: { lastRunAt: schedule.lastRunAt },
+        });
+        return false;
+      }
+      await tx.auditJob.create({ data: {
+        tenantId: schedule.tenantId, repoUrl: schedule.repoUrl, owner: schedule.owner, repo: schedule.repo,
+        status: "processing", stage: "queued", source: "github", strictness: "balanced",
+      } });
+      return true;
     });
-    if (inFlight) continue;
-    await systemDb.auditJob.create({ data: {
-      tenantId: schedule.tenantId, repoUrl: schedule.repoUrl, owner: schedule.owner, repo: schedule.repo,
-      status: "processing", stage: "queued", source: "github", strictness: "balanced",
-    } });
-    await systemDb.scheduledAudit.updateMany({
-      where: { id: schedule.id }, data: { lastRunAt: now },
-    });
-    queued++;
+    if (created) queued++;
   }
   return queued;
 }
