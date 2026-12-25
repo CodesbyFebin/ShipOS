@@ -5,7 +5,9 @@ import { workspaceAccounts } from "./security.mjs";
 
 type Plan = "monthly" | "lifetime" | "team";
 export function stripeConfig() {
+  // RC1: live billing remains locked pending independently verified staging.
   const secret = process.env.STRIPE_SECRET_KEY;
+  if (secret?.startsWith("sk_live_")) return null;
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
   const prices = { monthly: process.env.STRIPE_PRICE_MONTHLY, lifetime: process.env.STRIPE_PRICE_LIFETIME, team: process.env.STRIPE_PRICE_TEAM };
   let origin: string;
