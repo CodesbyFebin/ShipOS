@@ -7,6 +7,7 @@ import { runAuditJob } from "./repo-auditor";
 import { runUpgrade } from "./upgrader";
 import { runOptimizeJob } from "./optimizer";
 import { isDemoStyle, isDemoTarget, isDemoVoice, runDemoJob } from "./demo-runner";
+import { isScheduleDue } from "./schedule.mjs";
 
 const LEASE_MS = 5 * 60_000;
 const MAX_ATTEMPTS = 3;
@@ -43,6 +44,16 @@ export async function processQueuedJob() {
       await workspaceContext.run({ tenant: job.tenantId, role: "OWNER", demo: job.tenantId === "main", lease }, async () => {
         await execute(queue, job.id, job.repoUrl, job.preset);
       });
+      // A scheduled audit records its score back on the schedule that created it.
+      if (queue === "auditJob") {
+        const done = await systemDb.auditJob.findFirst({ where: { id: job.id, leaseId: lease } });
+        if (done?.status === "ready") {
+          await systemDb.scheduledAudit.updateMany({
+            where: { tenantId: job.tenantId, repoUrl: job.repoUrl },
+            data: { lastScore: done.score, lastRunAt: new Date() },
+          });
+        }
+      }
     } catch (error) { console.error("[shipos worker]", error instanceof Error ? error.name : "job error"); }
     finally {
       clearInterval(heartbeat);
@@ -72,12 +83,46 @@ async function execute(queue: Queue, id: string, url: string, preset: string) {
   return runDemoJob(id, url, { targetSeconds: isDemoTarget(row.targetSeconds) ? row.targetSeconds : 300,
     style: isDemoStyle(row.style) ? row.style : "launch", voice: isDemoVoice(row.voice) ? row.voice : "authoritative" });
 }
+/**
+ * Turn due schedules into audit jobs.
+ *
+ * ScheduledAudit rows were only ever written and listed — nothing executed them.
+ * Each due row gets one queued AuditJob for its own tenant, unless that
+ * repository already has an audit in flight. The row's lastRunAt is stamped
+ * before the job is queued, so a crash cannot produce a duplicate run; the job
+ * itself is protected by the worker's lease and attempt limit.
+ */
+export async function runDueSchedules(now = new Date()) {
+  const tenants = [...new Set(workspaceAccounts().map(a => a.tenant))];
+  if (process.env.SHIPOS_LOCAL_DEMO === "1" && !process.env.SHIPOS_WORKSPACES) tenants.push("main");
+  if (!tenants.length) return 0;
+  let queued = 0;
+  const schedules = await systemDb.scheduledAudit.findMany({ where: { enabled: true, tenantId: { in: tenants } } });
+  for (const schedule of schedules) {
+    if (!isScheduleDue(schedule.frequency, schedule.lastRunAt, now)) continue;
+    const inFlight = await systemDb.auditJob.findFirst({
+      where: { tenantId: schedule.tenantId, repoUrl: schedule.repoUrl, status: "processing" },
+    });
+    if (inFlight) continue;
+    await systemDb.auditJob.create({ data: {
+      tenantId: schedule.tenantId, repoUrl: schedule.repoUrl, owner: schedule.owner, repo: schedule.repo,
+      status: "processing", stage: "queued", source: "github", strictness: "balanced",
+    } });
+    await systemDb.scheduledAudit.updateMany({
+      where: { id: schedule.id }, data: { lastRunAt: now },
+    });
+    queued++;
+  }
+  return queued;
+}
+
 export function startJobWorker() {
   if (globals.shiposWorker) return;
   const tick = async () => {
     if (globals.shiposBusy) return;
     globals.shiposBusy = true;
     try {
+      await runDueSchedules();
       await processQueuedJob();
       await systemDb.rateBucket.deleteMany({ where: { expiresAt: { lt: new Date() } } });
     } catch (error) { console.error("[shipos worker]", error instanceof Error ? error.name : "worker error"); }
