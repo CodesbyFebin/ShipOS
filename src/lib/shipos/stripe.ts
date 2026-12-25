@@ -2,24 +2,12 @@ import { randomUUID } from "node:crypto";
 import { systemDb } from "@/lib/db";
 import { activeLicence } from "./stripe-signature.mjs";
 import { workspaceAccounts } from "./security.mjs";
+import { stripeConfigFromEnv } from "./stripe-config.mjs";
 
 type Plan = "monthly" | "lifetime" | "team";
 export function stripeConfig() {
-  // RC1: live billing remains locked pending independently verified staging.
-  const secret = process.env.STRIPE_SECRET_KEY;
-  if (secret?.startsWith("sk_live_")) return null;
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  const prices = { monthly: process.env.STRIPE_PRICE_MONTHLY, lifetime: process.env.STRIPE_PRICE_LIFETIME, team: process.env.STRIPE_PRICE_TEAM };
-  let origin: string;
-  try {
-    const url = new URL(process.env.SHIPOS_PUBLIC_ORIGIN || "");
-    if (url.protocol !== "https:" || url.username || url.password) return null;
-    origin = url.origin;
-  } catch { return null; }
-  if (!secret || !/^sk_(live|test)_/.test(secret) || !webhookSecret?.startsWith("whsec_") ||
-      Object.values(prices).some(p => !p || !/^price_[A-Za-z0-9]+$/.test(p)) || new Set(Object.values(prices)).size !== 3) return null;
-  if (secret.startsWith("sk_test_") && process.env.SHIPOS_STRIPE_TEST_MODE !== "1") return null;
-  return { secret, webhookSecret, prices: prices as Record<Plan,string>, origin, live: secret.startsWith("sk_live_") };
+  return stripeConfigFromEnv(process.env) as { secret: string; webhookSecret: string;
+    prices: Record<Plan, string>; origin: string; live: boolean } | null;
 }
 async function stripe(path: string, form?: URLSearchParams, idempotencyKey?: string) {
   const conf = stripeConfig();
