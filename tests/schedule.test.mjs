@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { intervalFor, isScheduleDue, nextRunAt, SCHEDULE_INTERVALS } from "../src/lib/shipos/schedule.mjs";
+import { intervalFor, isScheduleDue, nextRunAt, occurrenceKeyFor, SCHEDULE_INTERVALS } from "../src/lib/shipos/schedule.mjs";
 
 const now = new Date("2026-12-26T12:00:00Z");
 const hoursAgo = (h) => new Date(now.getTime() - h * 3600_000);
@@ -36,4 +36,13 @@ test("an unparseable lastRunAt does not wedge the schedule", () => {
 test("nextRunAt adds the interval", () => {
   assert.equal(nextRunAt("daily", now).toISOString(), "2026-12-27T12:00:00.000Z");
   assert.equal(nextRunAt("weekly", now).toISOString(), "2027-01-02T12:00:00.000Z");
+});
+
+test("one occurrence key per window, stable inside it", () => {
+  const a = occurrenceKeyFor("sched1", "daily", new Date("2026-12-26T00:01:00Z"));
+  const b = occurrenceKeyFor("sched1", "daily", new Date("2026-12-26T23:59:00Z"));
+  const c = occurrenceKeyFor("sched1", "daily", new Date("2026-12-27T00:01:00Z"));
+  assert.equal(a, b, "same day → same occurrence");
+  assert.notEqual(a, c, "next day → next occurrence");
+  assert.notEqual(occurrenceKeyFor("sched2", "daily", now), occurrenceKeyFor("sched1", "daily", now));
 });

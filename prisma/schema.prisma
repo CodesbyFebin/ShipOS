@@ -96,6 +96,9 @@ model AuditJob {
   checksFailed Int      @default(0)
   auditJson    String?
   repoMetaJson String?
+  // scheduler occurrence this job was created for; unique so one occurrence can
+  // only ever produce one audit
+  occurrenceKey String? @unique
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -320,4 +323,23 @@ model BillingCheckout {
   plan String
   sessionId String? @unique
   createdAt DateTime @default(now())
+}
+
+/// Detached Ed25519 receipt over the exact evidence bytes of an audit or export.
+model EvidenceReceipt {
+  tenantId    String   @default("main")
+  id          String   @id @default(cuid())
+  // audit | export
+  subjectType String
+  subjectId   String
+  version     Int      @default(1)
+  algorithm   String   @default("Ed25519")
+  keyId       String
+  digest      String
+  signature   String
+  createdAt   DateTime @default(now())
+
+  @@unique([tenantId, subjectType, subjectId])
+  @@index([tenantId])
+  @@index([keyId])
 }

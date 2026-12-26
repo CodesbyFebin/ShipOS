@@ -33,3 +33,13 @@ export function nextRunAt(frequency, lastRunAt) {
   const last = lastRunAt ? new Date(lastRunAt) : null;
   return new Date((last && Number.isFinite(last.getTime()) ? last.getTime() : Date.now()) + interval);
 }
+
+/**
+ * A stable id for one occurrence of a schedule. The audit job carries it under a
+ * unique index, so a database — not a timing assumption — decides that one
+ * occurrence can only ever produce one audit.
+ */
+export function occurrenceKeyFor(scheduleId, frequency, now = new Date()) {
+  const interval = intervalFor(frequency);
+  return `${scheduleId}:${Math.floor(now.getTime() / interval)}`;
+}

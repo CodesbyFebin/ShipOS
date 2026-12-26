@@ -7,7 +7,7 @@ import { runAuditJob } from "./repo-auditor";
 import { runUpgrade } from "./upgrader";
 import { runOptimizeJob } from "./optimizer";
 import { isDemoStyle, isDemoTarget, isDemoVoice, runDemoJob } from "./demo-runner";
-import { isScheduleDue } from "./schedule.mjs";
+import { isScheduleDue, occurrenceKeyFor } from "./schedule.mjs";
 
 const LEASE_MS = 5 * 60_000;
 const MAX_ATTEMPTS = 3;
@@ -100,6 +100,7 @@ export async function runDueSchedules(now = new Date()) {
   const schedules = await systemDb.scheduledAudit.findMany({ where: { enabled: true, tenantId: { in: tenants } } });
   for (const schedule of schedules) {
     if (!isScheduleDue(schedule.frequency, schedule.lastRunAt, now)) continue;
+    const occurrenceKey = occurrenceKeyFor(schedule.id, schedule.frequency, now);
     const created = await systemDb.$transaction(async tx => {
       const claimed = await tx.scheduledAudit.updateMany({
         where: { id: schedule.id, tenantId: schedule.tenantId, enabled: true,
@@ -119,9 +120,13 @@ export async function runDueSchedules(now = new Date()) {
       }
       await tx.auditJob.create({ data: {
         tenantId: schedule.tenantId, repoUrl: schedule.repoUrl, owner: schedule.owner, repo: schedule.repo,
-        status: "processing", stage: "queued", source: "github", strictness: "balanced",
+        status: "processing", stage: "queued", source: "github", strictness: "balanced", occurrenceKey,
       } });
       return true;
+    }).catch((error) => {
+      // P2002: this occurrence already has its audit. Not an error.
+      if ((error as { code?: string })?.code === "P2002") return false;
+      throw error;
     });
     if (created) queued++;
   }

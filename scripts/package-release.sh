@@ -42,8 +42,9 @@ INSTRUCTIONS
 tar -C "$work" -czf "$output/$name.tar.gz" "$name"
 cp docs/media/repo-teaser.mp4 "$output/ShipOS-teaser.mp4"
 cp docs/media/repo-teaser.vtt "$output/ShipOS-teaser.vtt"
+node scripts/sbom.mjs > "$output/sbom.cdx.json"
 (
   cd "$output"
-  sha256sum "$name.tar.gz" ShipOS-teaser.mp4 ShipOS-teaser.vtt > SHA256SUMS.txt
+  sha256sum "$name.tar.gz" ShipOS-teaser.mp4 ShipOS-teaser.vtt sbom.cdx.json > SHA256SUMS.txt
 )
 printf 'Packaged %s\n' "$output/$name.tar.gz"
