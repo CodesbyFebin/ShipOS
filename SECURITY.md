@@ -15,6 +15,33 @@ ShipOS 2.0 separates the static Workbench, explicit **local demonstration**, and
 - Durable job status, lease ownership, retry count and backoff survive process restarts. The worker starts with the Node server. A single process and persistent disk are required; use a dedicated queue/DB for multi-replica service.
 - G0 server fetches permit only explicitly approved HTTPS origins, pin public IPv4 DNS results, reject redirects and enforce size/time limits. Do not allowlist untrusted domains. Receipts are content attestations, not independent proof that a claim is true. The optional API HMAC key is derived per workspace; older CLI receipts use the CLI key directly.
 
+## Evidence receipts
+
+A finished audit is signed with Ed25519 over the exact stored `auditJson` bytes.
+The receipt is detached: it carries the key fingerprint, the SHA-256 digest and
+the signature, never the evidence itself.
+
+- **Signing** happens in the same step that marks the job ready, never on read.
+  With no signing key configured, audits still complete and are simply unsigned.
+- **The key** comes from `SHIPOS_SIGNING_KEY_FILE` (preferred, 0600) or
+  `SHIPOS_SIGNING_KEY`. Only Ed25519 is accepted. The private key never leaves
+  the process that signs.
+- **The registry** is `SHIPOS_TRUSTED_KEYS`, a JSON list of
+  `{keyId, publicKeyPem, status}`. `keyId` is the SHA-256 of the public key's
+  SPKI DER; an entry whose id does not match its own key is rejected, and one
+  malformed entry rejects the whole list. Retired keys still verify older
+  receipts; they are just no longer active.
+- **Public keys** are served at `GET /api/evidence/keys` without authentication —
+  a verifier that must authenticate cannot check evidence independently. A
+  verifier must get the key from a channel separate from the evidence itself.
+- **Verification** is offline: `node scripts/verify-receipt.mjs <evidence.json>
+  <receipt.json> <public-key.pem|keys.json>` exits 0 valid, 1 invalid, 2 usage.
+  The third argument may be a registry, in which case the receipt's `keyId`
+  selects the entry.
+
+Receipts are stored tenant-scoped in `EvidenceReceipt`, one per
+`(tenantId, subjectType, subjectId)`.
+
 ## Credentials
 
 Generate a random workspace credential and hash it locally:

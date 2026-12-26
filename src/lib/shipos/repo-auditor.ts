@@ -10,6 +10,7 @@ import { auditRepo, type AuditScan } from "./repo-audit";
 import type { AuditRepoMeta, AuditStage, AuditStatus, Strictness } from "./audit-types";
 import { DEFAULT_STRICTNESS } from "./audit-types";
 import type { RepoData } from "./types";
+import { signAuditEvidence } from "./audit-evidence";
 
 const MAX_WORKFLOW_PROBES = 4;
 
@@ -98,6 +99,13 @@ export async function runAuditJob(jobId: string, repoUrl: string, strictness: St
         repoMetaJson: JSON.stringify(repoMeta(repo)),
       },
     });
+    // A signed receipt over the stored audit JSON, when a signing key is configured.
+    try {
+      const receipt = await signAuditEvidence(jobId);
+      if (receipt) console.log(`[shipos:audit] job ${jobId} receipt ${receipt.keyId.slice(0, 12)}… signed`);
+    } catch (err) {
+      console.error("[shipos:audit] receipt signing failed:", err instanceof Error ? err.message : "error");
+    }
     console.log(
       `[shipos:audit] job ${jobId} (${repo.owner}/${repo.repo}) ready — score ${audit.score}/100, ${audit.fixes.length} fixes, ${audit.stats.checksFailed} checks failed`
     );

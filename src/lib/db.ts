@@ -4,7 +4,7 @@ import { currentWorkspace } from "./shipos/workspace-context";
 const globals = globalThis as typeof globalThis & { shiposPrisma?: PrismaClient };
 /** Explicit system-only client for authentication, durable queue and verified webhooks. */
 export const systemDb = globals.shiposPrisma ??= new PrismaClient();
-const tenantModels = new Set(["ShipProject", "UpgradeJob", "AuditJob", "ScheduledAudit", "ApiKey", "TeamMember", "RenderJob", "OptimizeJob", "DemoJob", "Feedback"]);
+const tenantModels = new Set(["ShipProject", "UpgradeJob", "AuditJob", "ScheduledAudit", "ApiKey", "TeamMember", "RenderJob", "OptimizeJob", "DemoJob", "Feedback", "EvidenceReceipt"]);
 const jobModels = new Set(["ShipProject", "UpgradeJob", "AuditJob", "OptimizeJob", "DemoJob"]);
 const whereOperations = new Set(["findUnique","findUniqueOrThrow","findFirst","findFirstOrThrow","findMany","count","aggregate","groupBy","update","updateMany","delete","deleteMany"]);
 /** All application data access is scoped, including cached ingestion and nested demo jobs. */

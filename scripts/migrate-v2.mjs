@@ -27,6 +27,25 @@ export function migrateV2(db) {
       CREATE TABLE IF NOT EXISTS "BillingCheckout" ("id" TEXT NOT NULL PRIMARY KEY,"attemptId" TEXT NOT NULL,"plan" TEXT NOT NULL,"sessionId" TEXT,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
       CREATE UNIQUE INDEX IF NOT EXISTS "BillingCheckout_attemptId_key" ON "BillingCheckout"("attemptId");
       CREATE UNIQUE INDEX IF NOT EXISTS "BillingCheckout_sessionId_key" ON "BillingCheckout"("sessionId");`);
+    // RC2: one audit per scheduler occurrence, and a tenant-scoped receipt per subject.
+    column("AuditJob", "occurrenceKey", "TEXT");
+    if (db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='AuditJob'").get())
+      db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS "AuditJob_occurrenceKey_key" ON "AuditJob"("occurrenceKey")`);
+    db.exec(`CREATE TABLE IF NOT EXISTS "EvidenceReceipt" (
+      "id" TEXT NOT NULL PRIMARY KEY,
+      "tenantId" TEXT NOT NULL DEFAULT 'main',
+      "subjectType" TEXT NOT NULL,
+      "subjectId" TEXT NOT NULL,
+      "version" INTEGER NOT NULL DEFAULT 1,
+      "algorithm" TEXT NOT NULL DEFAULT 'Ed25519',
+      "keyId" TEXT NOT NULL,
+      "digest" TEXT NOT NULL,
+      "signature" TEXT NOT NULL,
+      "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
+      CREATE UNIQUE INDEX IF NOT EXISTS "EvidenceReceipt_tenantId_subjectType_subjectId_key"
+        ON "EvidenceReceipt"("tenantId","subjectType","subjectId");
+      CREATE INDEX IF NOT EXISTS "EvidenceReceipt_tenantId_idx" ON "EvidenceReceipt"("tenantId");
+      CREATE INDEX IF NOT EXISTS "EvidenceReceipt_keyId_idx" ON "EvidenceReceipt"("keyId");`);
     db.exec("COMMIT");
   } catch (err) { db.exec("ROLLBACK"); throw err; }
 }
